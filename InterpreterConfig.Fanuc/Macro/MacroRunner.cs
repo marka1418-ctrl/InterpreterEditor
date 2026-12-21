@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace InterpreterConfig.Macro;
+namespace InterpreterConfig.Fanuc.Macro;
 
 /// <summary>What a block given to the kernel is.</summary>
 public enum MacroBlockKind

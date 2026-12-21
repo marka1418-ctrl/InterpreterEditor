@@ -1,7 +1,7 @@
 #nullable enable
 using System.Globalization;
 
-namespace InterpreterConfig.Macro;
+namespace InterpreterConfig.Fanuc.Macro;
 
 /// <summary>Reads the code of a block (upper case, without comments) character by character.</summary>
 internal sealed class MacroScanner(string text)

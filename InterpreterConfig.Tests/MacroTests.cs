@@ -1,4 +1,4 @@
-using InterpreterConfig.Macro;
+using InterpreterConfig.Fanuc.Macro;
 
 namespace InterpreterConfig.Tests;
 

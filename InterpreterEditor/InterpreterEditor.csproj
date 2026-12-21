@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\InterpreterConfig\InterpreterConfig.csproj" />
+    <ProjectReference Include="..\InterpreterConfig.Fanuc\InterpreterConfig.Fanuc.csproj" />
   </ItemGroup>
 
   <ItemGroup>

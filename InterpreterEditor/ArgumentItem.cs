@@ -37,7 +37,7 @@ public sealed class ArgumentItem : ObservableObject
 
   /// <summary>The variable of the address by the Fanuc rules (R — #18), empty for G L N O P.</summary>
   public string DefaultVariableText =>
-    Address.Length == 1 && InterpreterConfig.Macro.MacroCall.FanucVariable(Address[0]) is { } v ? "#" + v.ToString(CultureInfo.InvariantCulture) : "";
+    Address.Length == 1 && InterpreterConfig.Fanuc.Macro.MacroCall.FanucVariable(Address[0]) is { } v ? "#" + v.ToString(CultureInfo.InvariantCulture) : "";
 
   /// <summary>The choices of the unit.</summary>
   public static IReadOnlyList<UnitChoice> UnitChoices { get; } =

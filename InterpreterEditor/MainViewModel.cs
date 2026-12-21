@@ -2,7 +2,8 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Xml.Linq;
 using InterpreterConfig;
-using InterpreterConfig.Macro;
+using InterpreterConfig.Fanuc;
+using InterpreterConfig.Fanuc.Macro;
 
 namespace InterpreterEditor;
 

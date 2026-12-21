@@ -1,5 +1,5 @@
 #nullable enable
-namespace InterpreterConfig.Macro;
+namespace InterpreterConfig.Fanuc.Macro;
 
 /// <summary>An address of a call of a program and what is done with its value.</summary>
 /// <param name="Address">The letter: <c>R</c>.</param>

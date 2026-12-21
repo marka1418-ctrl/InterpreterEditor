@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 using InterpreterConfig;
-using InterpreterConfig.Macro;
+using InterpreterConfig.Fanuc.Macro;
 
 namespace STNCInterpreter
 {

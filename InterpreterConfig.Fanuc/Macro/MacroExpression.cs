@@ -1,7 +1,7 @@
 #nullable enable
 using System.Globalization;
 
-namespace InterpreterConfig.Macro;
+namespace InterpreterConfig.Fanuc.Macro;
 
 /// <summary>Reads and writes the variables of the program (<c>#1</c>, <c>#100</c>, <c>#4003</c>).</summary>
 internal interface IMacroVariables

@@ -1,7 +1,7 @@
 #nullable enable
 using System.Globalization;
 
-namespace InterpreterConfig.Macro;
+namespace InterpreterConfig.Fanuc.Macro;
 
 /// <summary>A word of a block after its variables are computed: <c>X12.5</c>, <c>G90</c>.</summary>
 /// <param name="Address">The letter: <c>X</c>; a word with a comma keeps it: <c>,C</c>.</param>
@@ -94,8 +94,8 @@ internal sealed class MacroMachineState(Action<string> warn)
         case 'G':
           if (value is 53 or 28 or 30 or 92 or 52 or 10)
             noMove = true; // machine coordinates, reference point, coordinate setting: not an end point in the work system
-          int group = FanucCodes.GroupOf("G" + value.ToString(CultureInfo.InvariantCulture));
-          if (group != FanucCodes.NoGroup && group > 0)
+          int group = MacroModalGroups.Of("G" + value.ToString(CultureInfo.InvariantCulture));
+          if (group > 0)
             _groups[group] = value;
           break;
         case 'B': _written[4102] = value; break;

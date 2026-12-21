@@ -1,5 +1,5 @@
 #nullable enable
-namespace InterpreterConfig.Macro;
+namespace InterpreterConfig.Fanuc.Macro;
 
 /// <summary>
 /// An error the control stops the program at with an alarm: an undefined label, division by zero, a subprogram that

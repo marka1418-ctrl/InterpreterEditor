@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Media;
 using InterpreterConfig;
+using InterpreterConfig.Fanuc;
 
 namespace InterpreterEditor;
 
@@ -30,7 +31,7 @@ public sealed class EditorContext
   public IReadOnlyDictionary<string, CatalogCommand> Commands { get; set; } = new Dictionary<string, CatalogCommand>();
 
   /// <summary>The programs of the machine in the folder <c>Programs</c> next to the configuration.</summary>
-  public InterpreterConfig.Macro.MacroLibrary Programs { get; set; } = InterpreterConfig.Macro.MacroLibrary.Empty;
+  public InterpreterConfig.Fanuc.Macro.MacroLibrary Programs { get; set; } = InterpreterConfig.Fanuc.Macro.MacroLibrary.Empty;
 }
 
 /// <summary>
@@ -210,7 +211,7 @@ public sealed class CommandItem : ObservableObject
   }
 
   /// <summary>A code the macro runner of the interpreter executes (G65, G66, G67): read, although no register has it.</summary>
-  public bool IsMacroCommand => Command == null && InterpreterConfig.Macro.MacroRunner.OwnCodes.Contains(Code);
+  public bool IsMacroCommand => Command == null && InterpreterConfig.Fanuc.Macro.MacroRunner.OwnCodes.Contains(Code);
 
   /// <summary>Whether the command is read by the base interpreter and whether it was changed.</summary>
   public CommandState State =>
@@ -565,7 +566,7 @@ public sealed class CommandItem : ObservableObject
     {
       if (!IsCallProgram || _program.Trim().Length == 0)
         return IsCallProgram ? "Выберите программу из папки Programs или впишите её номер." : "";
-      string name = InterpreterConfig.Macro.MacroProgram.NormalizeName(_program);
+      string name = InterpreterConfig.Fanuc.Macro.MacroProgram.NormalizeName(_program);
       if (_context.Programs.Find(name) is not { } program)
         return $"{name} нет в папке Programs: она будет искаться в самой УП, а если нет и там — тревога при расчёте.";
       string file = _context.ConfigurationFolder is { } root ? Path.GetRelativePath(Path.Combine(root, "Programs"), program.Source) : program.Source;
@@ -654,7 +655,7 @@ public sealed class CommandItem : ObservableObject
       ? Arguments.Select(a => a.ToArgument(_mode == ExecutionMode.CallProgram, _callAsCycle)).ToList()
       : [],
     CallAsCycle = _mode == ExecutionMode.CallProgram && _callAsCycle,
-    Program = _mode == ExecutionMode.CallProgram && _program.Trim().Length > 0 ? InterpreterConfig.Macro.MacroProgram.NormalizeName(_program) : "",
+    Program = _mode == ExecutionMode.CallProgram && _program.Trim().Length > 0 ? InterpreterConfig.Fanuc.Macro.MacroProgram.NormalizeName(_program) : "",
     Method = _method.Trim(),
     LogicFile = _mode == ExecutionMode.Logic ? _logicFile.Trim() : "",
     AliasOf = _mode == ExecutionMode.Alias ? CommandCode.Normalize(_aliasOf) : "",

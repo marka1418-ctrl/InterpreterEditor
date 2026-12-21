@@ -35,7 +35,7 @@
     <Compile Include="..\InterpreterConfig\CommandConfiguration.cs" Link="Configuration\CommandConfiguration.cs" />
     <Compile Include="..\InterpreterConfig\CommandLogic.cs" Link="Configuration\CommandLogic.cs" />
     <Compile Include="..\InterpreterConfig\ExecutionMode.cs" Link="Configuration\ExecutionMode.cs" />
-    <Compile Include="..\InterpreterConfig\FanucCodes.cs" Link="Configuration\FanucCodes.cs" />
-    <Compile Include="..\InterpreterConfig\Macro\*.cs" Link="Configuration\Macro\%(Filename).cs" />
+    <!-- the Fanuc macro runner; the reference of Fanuc codes is the editor's and is not compiled in -->
+    <Compile Include="..\InterpreterConfig.Fanuc\Macro\*.cs" Link="Configuration\Fanuc\Macro\%(Filename).cs" />
   </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 #nullable enable
 using System.Text;
 
-namespace InterpreterConfig.Macro;
+namespace InterpreterConfig.Fanuc.Macro;
 
 /// <summary>A program of the control: its name and lines, as read from a file or from the NC program.</summary>
 public sealed class MacroProgram

@@ -1,4 +1,5 @@
 using InterpreterConfig;
+using InterpreterConfig.Fanuc;
 
 namespace InterpreterConfig.Tests;
 
@@ -40,6 +41,16 @@ public sealed class ReferenceAndCatalogTests
   {
     foreach (FanucCode code in FanucCodes.All.Where(c => c.Group != FanucCodes.NoGroup))
       Assert.AreNotEqual("без группы", FanucCodes.GroupName(code.Group), code.Code);
+  }
+
+  /// <summary>The macro runner keeps its own modal groups; the reference the editor shows must say the same.</summary>
+  [TestMethod]
+  public void FanucCodes_GroupsAgreeWithTheMacroRunner()
+  {
+    foreach (FanucCode code in FanucCodes.All.Where(c => c.Group > 0))
+      Assert.AreEqual(code.Group, Fanuc.Macro.MacroModalGroups.Of(code.Code), code.Code);
+    foreach (var (code, group) in Fanuc.Macro.MacroModalGroups.All)
+      Assert.AreEqual(group, FanucCodes.GroupOf(code), code);
   }
 
   [TestMethod]

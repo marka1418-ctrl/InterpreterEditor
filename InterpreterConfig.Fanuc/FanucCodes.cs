@@ -1,4 +1,4 @@
-namespace InterpreterConfig;
+namespace InterpreterConfig.Fanuc;
 
 /// <summary>An argument a Fanuc code is written with.</summary>
 /// <param name="Address">The address.</param>

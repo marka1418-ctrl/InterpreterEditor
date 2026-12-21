@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What belongs to the Fanuc control: the macro runner (#variables, G65/G66, #4001…) and the reference of the
+       Fanuc codes the editor shows. The core library (InterpreterConfig) knows nothing of a control. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>InterpreterConfig.Fanuc</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="InterpreterConfig.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InterpreterConfig\InterpreterConfig.csproj" />
+  </ItemGroup>
+</Project>
