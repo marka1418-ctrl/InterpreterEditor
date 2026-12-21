@@ -22,7 +22,7 @@ public sealed class ReferenceAndCatalogTests
     var errors = new List<string>();
     var references = ControlReference.LoadFolder(ReferencesFolder, errors);
     Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
-    CollectionAssert.IsSubsetOf(new[] { "Fanuc", "Sinumerik" }, references.Select(r => r.Control).ToArray());
+    CollectionAssert.IsSubsetOf(new[] { "Fanuc", "Sinumerik", "Heidenhain" }, references.Select(r => r.Control).ToArray());
     foreach (ControlReference reference in references)
     {
       Assert.IsNotEmpty(reference.All, reference.Control);
@@ -66,7 +66,8 @@ public sealed class ReferenceAndCatalogTests
     var references = ControlReference.LoadFolder(ReferencesFolder, []);
     Assert.AreEqual("Fanuc", ControlReference.ForSystem(references, "Fanuc (mill)")?.Control);
     Assert.AreEqual("Sinumerik", ControlReference.ForSystem(references, "SINUMERIK 840D sl")?.Control);
-    Assert.IsNull(ControlReference.ForSystem(references, "Heidenhain TNC 640"));
+    Assert.AreEqual("Heidenhain", ControlReference.ForSystem(references, "Heidenhain TNC620 Mill")?.Control);
+    Assert.IsNull(ControlReference.ForSystem(references, "GSK 988"));
     Assert.IsNull(ControlReference.ForSystem(references, null));
   }
 

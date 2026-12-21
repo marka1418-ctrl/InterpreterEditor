@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Heidenhain TNC 620 / 640, milling, by the user manuals (Klartext and DIN/ISO programming).
+     M functions are common to Klartext and DIN/ISO; G codes are those of DIN/ISO programming.
+     Klartext blocks (L, C, CC, TOOL CALL, CYCL DEF …) are not listed: format 1 holds only G/M codes and single words.
+     The manual has no numbered modal groups: the groups here are by subject, for the command tree. -->
+<Reference Control="Heidenhain" Description="Heidenhain TNC 620 / 640, фрезерные: M-функции и G-коды DIN/ISO" FormatVersion="1">
+  <Group Number="1" Name="Перемещения в декартовых координатах" />
+  <Group Number="2" Name="Перемещения в полярных координатах" />
+  <Group Number="3" Name="Плоскость обработки" />
+  <Group Number="4" Name="Фаски, скругления, подвод и отвод" />
+  <Group Number="5" Name="Коррекция на радиус" />
+  <Group Number="6" Name="Абсолютные / в приращениях" />
+  <Group Number="7" Name="Единицы измерения" />
+  <Group Number="8" Name="Заготовка и инструмент" />
+  <Group Number="9" Name="Циклы сверления и резьбы" />
+  <Group Number="10" Name="Циклы фрезерования" />
+  <Group Number="11" Name="Шаблоны точек" />
+  <Group Number="12" Name="Пересчёт координат" />
+  <Group Number="13" Name="Специальные функции, вызовы, метки" />
+  <Code Name="G0" Group="1" Description="Прямая на ускоренном ходу" />
+  <Code Name="G1" Group="1" Description="Прямая с подачей" />
+  <Code Name="G2" Group="1" Description="Окружность по часовой стрелке" />
+  <Code Name="G3" Group="1" Description="Окружность против часовой стрелки" />
+  <Code Name="G4" Group="13" Description="Пауза">
+    <Argument Address="F" Description="время паузы, с" />
+  </Code>
+  <Code Name="G5" Group="1" Description="Окружность без указания направления" />
+  <Code Name="G6" Group="1" Description="Окружность с касательным примыканием" />
+  <Code Name="G7" Group="1" Description="Кадр позиционирования параллельно оси" />
+  <Code Name="G10" Group="2" Description="Прямая на ускоренном ходу в полярных координатах" />
+  <Code Name="G11" Group="2" Description="Прямая с подачей в полярных координатах" />
+  <Code Name="G12" Group="2" Description="Окружность по часовой стрелке в полярных координатах" />
+  <Code Name="G13" Group="2" Description="Окружность против часовой стрелки в полярных координатах" />
+  <Code Name="G15" Group="2" Description="Окружность без указания направления в полярных координатах" />
+  <Code Name="G16" Group="2" Description="Окружность с касательным примыканием в полярных координатах" />
+  <Code Name="G17" Group="3" Description="Плоскость XY, ось инструмента Z" />
+  <Code Name="G18" Group="3" Description="Плоскость ZX, ось инструмента Y" />
+  <Code Name="G19" Group="3" Description="Плоскость YZ, ось инструмента X" />
+  <Code Name="G20" Group="3" Description="Ось инструмента — четвёртая ось" />
+  <Code Name="G24" Group="4" Description="Фаска">
+    <Argument Address="R" Description="длина фаски" />
+  </Code>
+  <Code Name="G25" Group="4" Description="Скругление угла">
+    <Argument Address="R" Description="радиус скругления" />
+  </Code>
+  <Code Name="G26" Group="4" Description="Плавный (касательный) подвод к контуру">
+    <Argument Address="R" Description="радиус подвода" />
+  </Code>
+  <Code Name="G27" Group="4" Description="Плавный (касательный) отвод от контура">
+    <Argument Address="R" Description="радиус отвода" />
+  </Code>
+  <Code Name="G28" Group="12" Description="Зеркальное отображение">
+    <Argument Address="X" Description="отразить по X" />
+    <Argument Address="Y" Description="отразить по Y" />
+    <Argument Address="Z" Description="отразить по Z" />
+  </Code>
+  <Code Name="G29" Group="2" Description="Полюс — последняя запрограммированная точка" />
+  <Code Name="G30" Group="8" Description="Заготовка: минимальная точка">
+    <Argument Address="X" Description="минимум по X" />
+    <Argument Address="Y" Description="минимум по Y" />
+    <Argument Address="Z" Description="минимум по Z" />
+  </Code>
+  <Code Name="G31" Group="8" Description="Заготовка: максимальная точка">
+    <Argument Address="X" Description="максимум по X" />
+    <Argument Address="Y" Description="максимум по Y" />
+    <Argument Address="Z" Description="максимум по Z" />
+  </Code>
+  <Code Name="G36" Group="13" Description="Ориентация шпинделя">
+    <Argument Address="S" Description="угол ориентации" />
+  </Code>
+  <Code Name="G37" Group="10" Description="Определение контура (список подпрограмм контура)" />
+  <Code Name="G38" Group="13" Description="Останов выполнения программы" />
+  <Code Name="G39" Group="13" Description="Вызов программы как цикла" />
+  <Code Name="G40" Group="5" Description="Без коррекции на радиус" />
+  <Code Name="G41" Group="5" Description="Коррекция на радиус слева от контура" />
+  <Code Name="G42" Group="5" Description="Коррекция на радиус справа от контура" />
+  <Code Name="G43" Group="5" Description="Коррекция параллельно оси: удлинение пути" />
+  <Code Name="G44" Group="5" Description="Коррекция параллельно оси: укорочение пути" />
+  <Code Name="G53" Group="12" Description="Смещение нуля из таблицы нулевых точек">
+    <Argument Address="P" Description="номер нулевой точки в таблице" />
+  </Code>
+  <Code Name="G54" Group="12" Description="Смещение нуля в программе">
+    <Argument Address="X" Description="смещение по X" />
+    <Argument Address="Y" Description="смещение по Y" />
+    <Argument Address="Z" Description="смещение по Z" />
+  </Code>
+  <Code Name="G70" Group="7" Description="Размеры в дюймах" />
+  <Code Name="G71" Group="7" Description="Размеры в миллиметрах" />
+  <Code Name="G72" Group="12" Description="Масштабирование">
+    <Argument Address="F" Description="коэффициент масштаба" />
+  </Code>
+  <Code Name="G73" Group="12" Description="Поворот системы координат">
+    <Argument Address="H" Description="угол поворота" />
+  </Code>
+  <Code Name="G79" Group="13" Description="Вызов цикла" />
+  <Code Name="G80" Group="12" Description="Наклон плоскости обработки" />
+  <Code Name="G90" Group="6" Description="Абсолютные размеры" />
+  <Code Name="G91" Group="6" Description="Размеры в приращениях" />
+  <Code Name="G98" Group="13" Description="Установка метки">
+    <Argument Address="L" Description="номер метки" />
+  </Code>
+  <Code Name="G99" Group="8" Description="Определение инструмента в программе">
+    <Argument Address="T" Description="номер инструмента" />
+    <Argument Address="L" Description="длина инструмента" />
+    <Argument Address="R" Description="радиус инструмента" />
+  </Code>
+  <Code Name="G120" Group="10" Description="Данные контура (SL)" />
+  <Code Name="G121" Group="10" Description="Предварительное сверление под контур" />
+  <Code Name="G122" Group="10" Description="Черновая выборка по контуру" />
+  <Code Name="G123" Group="10" Description="Чистовая обработка дна" />
+  <Code Name="G124" Group="10" Description="Чистовая обработка стенки" />
+  <Code Name="G125" Group="10" Description="Обработка по открытому контуру" />
+  <Code Name="G200" Group="9" Description="Цикл сверления" />
+  <Code Name="G201" Group="9" Description="Цикл развёртывания" />
+  <Code Name="G202" Group="9" Description="Цикл растачивания" />
+  <Code Name="G203" Group="9" Description="Универсальный цикл сверления" />
+  <Code Name="G204" Group="9" Description="Цикл обратного зенкования" />
+  <Code Name="G205" Group="9" Description="Универсальный цикл глубокого сверления" />
+  <Code Name="G206" Group="9" Description="Нарезание резьбы метчиком с компенсирующим патроном" />
+  <Code Name="G207" Group="9" Description="Нарезание резьбы метчиком без компенсирующего патрона" />
+  <Code Name="G208" Group="9" Description="Фрезерование отверстия по спирали" />
+  <Code Name="G209" Group="9" Description="Нарезание резьбы метчиком с ломкой стружки" />
+  <Code Name="G220" Group="11" Description="Шаблон точек на окружности" />
+  <Code Name="G221" Group="11" Description="Шаблон точек на линиях (сетка)" />
+  <Code Name="G240" Group="9" Description="Цикл центрования" />
+  <Code Name="G247" Group="12" Description="Установка точки привязки (из таблицы предустановок)" />
+  <Code Name="G251" Group="10" Description="Прямоугольный карман" />
+  <Code Name="G252" Group="10" Description="Круглый карман" />
+  <Code Name="G253" Group="10" Description="Фрезерование паза" />
+  <Code Name="G254" Group="10" Description="Круговой паз" />
+  <Code Name="G256" Group="10" Description="Прямоугольная цапфа" />
+  <Code Name="G257" Group="10" Description="Круглая цапфа" />
+  <Code Name="G262" Group="9" Description="Фрезерование резьбы" />
+  <Code Name="G263" Group="9" Description="Фрезерование резьбы с зенкованием" />
+  <Code Name="G264" Group="9" Description="Сверление и фрезерование резьбы" />
+  <Code Name="G265" Group="9" Description="Сверление и фрезерование резьбы по спирали" />
+  <Code Name="G267" Group="9" Description="Фрезерование наружной резьбы" />
+  <Code Name="M0" Description="Останов программы, шпинделя и охлаждения" />
+  <Code Name="M1" Description="Останов по выбору" />
+  <Code Name="M2" Description="Конец программы, возврат к первому кадру" />
+  <Code Name="M3" Description="Шпиндель по часовой стрелке" />
+  <Code Name="M4" Description="Шпиндель против часовой стрелки" />
+  <Code Name="M5" Description="Останов шпинделя" />
+  <Code Name="M6" Description="Смена инструмента (зависит от станка)" />
+  <Code Name="M8" Description="Охлаждение включить" />
+  <Code Name="M9" Description="Охлаждение выключить" />
+  <Code Name="M13" Description="Шпиндель по часовой стрелке и охлаждение" />
+  <Code Name="M14" Description="Шпиндель против часовой стрелки и охлаждение" />
+  <Code Name="M30" Description="Конец программы (как M2)" />
+  <Code Name="M89" Description="Модальный вызов цикла (зависит от станка)" />
+  <Code Name="M91" Description="Координаты кадра — от нуля станка" />
+  <Code Name="M92" Description="Координаты кадра — от позиции, заданной производителем станка" />
+  <Code Name="M94" Description="Индикация оси вращения меньше 360°" />
+  <Code Name="M97" Description="Обработка малых уступов контура" />
+  <Code Name="M98" Description="Полная обработка открытых углов контура" />
+  <Code Name="M99" Description="Вызов цикла в кадре" />
+  <Code Name="M101" Description="Автоматическая замена инструмента по стойкости" />
+  <Code Name="M102" Description="Отмена M101" />
+  <Code Name="M103" Description="Снижение подачи при врезании" />
+  <Code Name="M107" Description="Без ошибки для инструмента-дублёра с припуском" />
+  <Code Name="M108" Description="Отмена M107" />
+  <Code Name="M109" Description="Постоянная контурная скорость на кромке инструмента (увеличение и уменьшение подачи)" />
+  <Code Name="M110" Description="Постоянная контурная скорость на кромке инструмента (только уменьшение подачи)" />
+  <Code Name="M111" Description="Отмена M109 и M110" />
+  <Code Name="M116" Description="Подача осей вращения в мм/мин" />
+  <Code Name="M117" Description="Отмена M116" />
+  <Code Name="M118" Description="Наложение перемещений от маховичка" />
+  <Code Name="M120" Description="Предварительный расчёт контура с коррекцией на радиус (LOOK AHEAD)" />
+  <Code Name="M126" Description="Оси вращения — по кратчайшему пути" />
+  <Code Name="M127" Description="Отмена M126" />
+  <Code Name="M128" Description="Сохранение положения кончика инструмента при повороте осей (TCPM)" />
+  <Code Name="M129" Description="Отмена M128" />
+  <Code Name="M130" Description="Координаты кадра — в ненаклонённой системе" />
+  <Code Name="M136" Description="Подача в мм/об" />
+  <Code Name="M137" Description="Отмена M136" />
+  <Code Name="M138" Description="Выбор осей наклона" />
+  <Code Name="M140" Description="Отвод от контура по оси инструмента" />
+  <Code Name="M141" Description="Подавление контроля щупа" />
+  <Code Name="M143" Description="Удаление разворота плоскости (базового поворота)" />
+  <Code Name="M148" Description="Автоматический отвод инструмента при останове" />
+  <Code Name="M149" Description="Отмена M148" />
+</Reference>
