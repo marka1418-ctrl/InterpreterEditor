@@ -27,6 +27,11 @@
     <Argument Address="U" Description="время паузы, с" Unit="Seconds" />
     <Argument Address="P" Description="время паузы, мс" Unit="Milliseconds" />
   </Code>
+  <Code Name="G7.1" Group="21" Description="Цилиндрическая интерполяция (адрес оси поворота — радиус цилиндра, 0 — отмена)">
+    <Argument Address="A" Description="радиус цилиндра для оси A, 0 — отмена" />
+    <Argument Address="B" Description="радиус цилиндра для оси B, 0 — отмена" />
+    <Argument Address="C" Description="радиус цилиндра для оси C, 0 — отмена" />
+  </Code>
   <Code Name="G9" Group="0" Description="Точный останов в кадре" />
   <Code Name="G10" Group="0" Description="Ввод данных из программы (смещения, коррекции)">
     <Argument Address="L" Description="вид данных (смещение системы координат, коррекция инструмента)" />
@@ -380,6 +385,7 @@
   </Code>
   <Code Name="G98" Group="10" Description="Возврат в начальную точку цикла" />
   <Code Name="G99" Group="10" Description="Возврат в точку R цикла" />
+  <Code Name="G107" Group="21" Description="Цилиндрическая интерполяция (вариант записи G7.1)" />
   <Code Name="G112" Group="21" Description="Полярная интерполяция (вариант записи)" />
   <Code Name="G113" Group="21" Description="Отмена полярной интерполяции (вариант записи)" />
   <Code Name="M0" Description="Останов программы" />

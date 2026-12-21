@@ -27,7 +27,7 @@ internal static class MacroModalGroups
     ["G61"] = 15, ["G62"] = 15, ["G63"] = 15, ["G64"] = 15,
     ["G68"] = 16, ["G68.1"] = 16, ["G68.2"] = 16, ["G69"] = 16,
     ["G15"] = 17, ["G16"] = 17,
-    ["G12"] = 21, ["G12.1"] = 21, ["G13"] = 21, ["G13.1"] = 21, ["G112"] = 21, ["G113"] = 21,
+    ["G7.1"] = 21, ["G107"] = 21, ["G12"] = 21, ["G12.1"] = 21, ["G13"] = 21, ["G13.1"] = 21, ["G112"] = 21, ["G113"] = 21,
   }.ToDictionary(g => CommandCode.Normalize(g.Key), g => g.Value, StringComparer.Ordinal);
 
   /// <summary>Every modal code with its group, for the tests.</summary>

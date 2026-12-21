@@ -12,6 +12,7 @@ namespace STNCInterpreter
   /// <item>G15 / G16 — polar coordinates;</item>
   /// <item>G93 — inverse time feed;</item>
   /// <item>G33 — thread cutting with the lead in F;</item>
+  /// <item>G7.1 / G107 — cylindrical interpolation, the radius of the cylinder in the address of the rotary axis;</item>
   /// <item>after a block with G53 the tool length compensation is active again, as on the control.</item>
   /// </list>
   /// The kernel selects a coordinate system of the project by its number and shifts or rotates the active one; it cannot
@@ -29,6 +30,7 @@ namespace STNCInterpreter
     private const nint FanucInverseTimeFeedCommand = 1014;
     private const nint FanucAdditionalWcsCommand = 1015;
     private const nint FanucRotationCommand = 1016;
+    private const nint FanucCylindricalCommand = 1017;
 
     /// <summary>The key of the external work offset (G10 L2 P0) in <see cref="_workOffsets"/>.</summary>
     private const double ExternalOffsetKey = 0;
@@ -91,6 +93,10 @@ namespace STNCInterpreter
     private bool _inverseTimeFeedWritten;
     private readonly Dictionary<string, double> _blockAxisWords = new(StringComparer.Ordinal);
 
+    // G7.1 / G107
+    /// <summary>Cylindrical interpolation is on.</summary>
+    private bool _cylindrical;
+
     // G33
     private bool _threading;
     private double _threadLead;
@@ -115,6 +121,8 @@ namespace STNCInterpreter
       AddFanucCommand("FanucPolarCoordinates", "Polar coordinates (G15, G16)", [15, 16], CmdPolarCoordinates, null, null);
       AddFanucCommand("FanucInverseTime", "Inverse time feed (G93)", [93], _ => _inverseTime = true, null, null);
       AddFanucCommand("FanucThread", "Thread cutting (G33)", [33], _ => CmdThreadCutting(), null, null);
+      AddFanucCommand("FanucCylindrical", "Cylindrical interpolation (G7.1, G107)", [7.1, 107],
+        _ => QueueFanucBeforeMotion(FanucCylindricalCommand), "G7.1", "ABC");
     }
 
     /// <summary>A G command register of this file and the registers of its arguments (<c>X G28</c>).</summary>
@@ -319,6 +327,9 @@ namespace STNCInterpreter
           return true;
         case FanucInverseTimeFeedCommand:
           ExecuteInverseTimeFeed();
+          return true;
+        case FanucCylindricalCommand:
+          ExecuteCylindricalInterpolation();
           return true;
         default:
           return false;
@@ -635,6 +646,46 @@ namespace STNCInterpreter
     }
 
     private Point3D CurrentPointOrZero() => CheckCurrentPointExists() ? GetCurrentPoint() : Point3D.Zero;
+
+    #endregion
+
+    #region G7.1 / G107
+
+    /// <summary>
+    /// <c>G7.1 C50.</c> turns the cylindrical interpolation on for a cylinder of radius 50 around the rotary axis named in
+    /// the block (A, B or C); <c>G7.1 C0</c> turns it off. The kernel develops the moves on the cylinder.
+    /// </summary>
+    private void ExecuteCylindricalInterpolation()
+    {
+      string axis = null;
+      double radius = 0;
+      foreach (string address in AxisWords.Skip(3))
+      {
+        if (FanucArgument("G7.1", address) is not { } value)
+          continue;
+        if (axis != null)
+        {
+          WarnOnce("G7.1 axes", $"G7.1: в кадре две оси поворота ({axis} и {address}); радиус цилиндра взят по {axis}.");
+          break;
+        }
+        axis = address;
+        radius = value;
+      }
+
+      if (axis == null)
+      {
+        WarnOnce("G7.1 radius", "G7.1 без оси поворота и радиуса (например, G7.1 C50.): цилиндрическая интерполяция не изменена.");
+        return;
+      }
+
+      if (radius < 0)
+        WarnOnce("G7.1 negative", $"G7.1 {axis}{Text(radius)}: радиус цилиндра отрицательный, взят по модулю.");
+      _cylindrical = radius != 0;
+      CLD.OutCylindricalInterpolation(_cylindrical, Math.Abs(radius));
+      Log(_cylindrical
+          ? $"Fanuc: cylindrical interpolation on, rotary axis {axis}, radius {Text(Math.Abs(radius))}."
+          : "Fanuc: cylindrical interpolation off.", TNCMessageType.nmtInfo);
+    }
 
     #endregion
 
