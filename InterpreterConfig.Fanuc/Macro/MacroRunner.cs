@@ -83,7 +83,8 @@ public sealed class MacroRunner : IMacroVariables
 
   /// <summary>
   /// Command words of the machine (<c>WZW</c>): given to the kernel as they are, like a code; a word of the block that
-  /// is neither one of them nor a word of the macro language is an alarm. Words of <c>calls</c> are added by themselves.
+  /// is neither one of them nor a word of the macro language is skipped with a warning. Words of <c>calls</c> are added
+  /// by themselves.
   /// </summary>
   public IReadOnlyCollection<string> CommandWords
   {
@@ -396,7 +397,7 @@ public sealed class MacroRunner : IMacroVariables
     if (_cycle != null && !inCycleCall)
     {
       if (words.Any(w => w.Is('G', 80) || w.Is('G', 0) || w.Is('G', 1) || w.Is('G', 2) || w.Is('G', 3)))
-        CancelCycle();
+        CancelCycle(forget: words.Any(w => w.Is('G', 80)));
       else if (!words.Any(w => w.Is('M', 98) || w.Is('M', 99) || w.Is('M', 30) || w.Is('M', 2)))
         return CycleBlock(frame, line, label, words);
     }
@@ -455,7 +456,16 @@ public sealed class MacroRunner : IMacroVariables
           s.Position = s.Text.Length;
           return null;
         }
-        throw new MacroLineException($"непонятное слово «{letters}».");
+        // a word the macro language does not know (NONAME 02 — the name of the program by a postprocessor): skipped
+        // with its number, as the kernel skips it when it reads the program itself
+        Warn($"непонятное слово «{letters}» пропущено.");
+        s.Position += letters.Length;
+        s.SkipSpaces();
+        if (s.Current is '-' or '+')
+          s.Position++;
+        while (!s.AtEnd && (char.IsAsciiDigit(s.Current) || s.Current == '.'))
+          s.Position++;
+        return null;
       }
       address = letters;
       s.Position++;
@@ -554,17 +564,21 @@ public sealed class MacroRunner : IMacroVariables
   /// </summary>
   private MacroBlock? StartCycle(Frame frame, int line, string label, List<MacroWord> words, MacroWord codeWord, string code, MacroCall call)
   {
-    if (_cycle == null)
-      _cycleMemory.Clear();
     _cycle = call;
     _cycleCode = code;
     if (codeWord.Address == "G" && codeWord.Value is { } value)
       _state.SetCycle(value);
-    return CycleBlock(frame, line, label, words.Where(w => w != codeWord).ToList());
+    return CycleBlock(frame, line, label, words.Where(w => w != codeWord).ToList(), start: true);
   }
 
-  private void CancelCycle()
+  /// <summary>
+  /// Ends the cycle. G80 also forgets its remembered values; G00…G03 keep them, as the cycle of the kernel does: a
+  /// block with the code of the cycle alone (<c>G81</c> after <c>G00 X… Y…</c>) drills again with them.
+  /// </summary>
+  private void CancelCycle(bool forget)
   {
+    if (forget)
+      _cycleMemory.Clear();
     _cycle = null;
     _cycleCode = "";
     _state.SetCycle(80);
@@ -573,9 +587,10 @@ public sealed class MacroRunner : IMacroVariables
   /// <summary>
   /// A block while a cycle is active. Its G codes, the axes of the plane (X Y in G17) and the words the cycle has no
   /// setting for go to the kernel as a rapid move to the point; then the program of the cycle is called with the values
-  /// of the block and the remembered ones. A block without X, Y or Z only remembers its values (as L0).
+  /// of the block and the remembered ones. A block without X, Y or Z only remembers its values (as L0), unless it starts
+  /// the cycle: the block of the code of the cycle drills at the current point.
   /// </summary>
-  private MacroBlock? CycleBlock(Frame frame, int line, string label, List<MacroWord> words)
+  private MacroBlock? CycleBlock(Frame frame, int line, string label, List<MacroWord> words, bool start = false)
   {
     MacroCall call = _cycle!;
     (string first, string second) = _state.Get(4002) switch
@@ -597,7 +612,7 @@ public sealed class MacroRunner : IMacroVariables
     }
 
     int repeats = RepeatsOf(words);
-    bool point = words.Any(w => w.Address is "X" or "Y" or "Z") && repeats > 0;
+    bool point = (start || words.Any(w => w.Address is "X" or "Y" or "Z")) && repeats > 0;
     if (repeats > 1)
       Warn($"повтор L{repeats} в цикле {_cycleCode} не симулируется — цикл выполнен один раз.");
 
