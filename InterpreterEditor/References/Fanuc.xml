@@ -1,0 +1,405 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Reference Control="Fanuc" Description="Fanuc, фрезерные (Series 0i/30i), по руководству программирования" FormatVersion="1">
+  <Group Number="0" Name="00 — немодальные" />
+  <Group Number="1" Name="01 — интерполяция" />
+  <Group Number="2" Name="02 — выбор плоскости" />
+  <Group Number="3" Name="03 — абсолютные / в приращениях" />
+  <Group Number="5" Name="05 — режим подачи" />
+  <Group Number="6" Name="06 — единицы измерения" />
+  <Group Number="7" Name="07 — коррекция на радиус" />
+  <Group Number="8" Name="08 — коррекция на длину" />
+  <Group Number="9" Name="09 — постоянные циклы" />
+  <Group Number="10" Name="10 — возврат в цикле" />
+  <Group Number="11" Name="11 — масштабирование" />
+  <Group Number="12" Name="12 — модальный вызов макроса" />
+  <Group Number="13" Name="13 — постоянная скорость резания" />
+  <Group Number="14" Name="14 — системы координат" />
+  <Group Number="15" Name="15 — режим резания" />
+  <Group Number="16" Name="16 — поворот системы координат" />
+  <Group Number="17" Name="17 — полярные координаты" />
+  <Group Number="21" Name="21 — полярная интерполяция" />
+  <Code Name="G0" Group="1" Description="Ускоренное перемещение" />
+  <Code Name="G1" Group="1" Description="Линейная интерполяция" />
+  <Code Name="G2" Group="1" Description="Круговая интерполяция по часовой стрелке" />
+  <Code Name="G3" Group="1" Description="Круговая интерполяция против часовой стрелки" />
+  <Code Name="G4" Group="0" Description="Пауза">
+    <Argument Address="X" Description="время паузы, с" Unit="Seconds" />
+    <Argument Address="U" Description="время паузы, с" Unit="Seconds" />
+    <Argument Address="P" Description="время паузы, мс" Unit="Milliseconds" />
+  </Code>
+  <Code Name="G9" Group="0" Description="Точный останов в кадре" />
+  <Code Name="G10" Group="0" Description="Ввод данных из программы (смещения, коррекции)">
+    <Argument Address="L" Description="вид данных (смещение системы координат, коррекция инструмента)" />
+    <Argument Address="P" Description="номер системы координат или коррекции" />
+    <Argument Address="R" Description="значение коррекции" />
+    <Argument Address="X" Description="значение по X" />
+    <Argument Address="Y" Description="значение по Y" />
+    <Argument Address="Z" Description="значение по Z" />
+    <Argument Address="A" Description="значение по A" />
+    <Argument Address="B" Description="значение по B" />
+    <Argument Address="C" Description="значение по C" />
+  </Code>
+  <Code Name="G11" Group="0" Description="Отмена ввода данных из программы" />
+  <Code Name="G12" Group="21" Description="Полярная интерполяция (вариант записи G12.1)" />
+  <Code Name="G12.1" Group="21" Description="Полярная интерполяция" />
+  <Code Name="G13" Group="21" Description="Отмена полярной интерполяции (вариант записи G13.1)" />
+  <Code Name="G13.1" Group="21" Description="Отмена полярной интерполяции" />
+  <Code Name="G15" Group="17" Description="Отмена полярных координат" />
+  <Code Name="G16" Group="17" Description="Полярные координаты" />
+  <Code Name="G17" Group="2" Description="Плоскость XY" />
+  <Code Name="G18" Group="2" Description="Плоскость ZX" />
+  <Code Name="G19" Group="2" Description="Плоскость YZ" />
+  <Code Name="G20" Group="6" Description="Ввод в дюймах" />
+  <Code Name="G21" Group="6" Description="Ввод в миллиметрах" />
+  <Code Name="G27" Group="0" Description="Проверка возврата в референтную точку">
+    <Argument Address="X" Description="референтная точка по X" />
+    <Argument Address="Y" Description="референтная точка по Y" />
+    <Argument Address="Z" Description="референтная точка по Z" />
+    <Argument Address="A" Description="референтная точка по A" />
+    <Argument Address="B" Description="референтная точка по B" />
+    <Argument Address="C" Description="референтная точка по C" />
+  </Code>
+  <Code Name="G28" Group="0" Description="Возврат в референтную точку">
+    <Argument Address="X" Description="промежуточная точка по X" />
+    <Argument Address="Y" Description="промежуточная точка по Y" />
+    <Argument Address="Z" Description="промежуточная точка по Z" />
+    <Argument Address="A" Description="промежуточная точка по A" />
+    <Argument Address="B" Description="промежуточная точка по B" />
+    <Argument Address="C" Description="промежуточная точка по C" />
+  </Code>
+  <Code Name="G29" Group="0" Description="Перемещение из референтной точки">
+    <Argument Address="X" Description="точка назначения по X" />
+    <Argument Address="Y" Description="точка назначения по Y" />
+    <Argument Address="Z" Description="точка назначения по Z" />
+    <Argument Address="A" Description="точка назначения по A" />
+    <Argument Address="B" Description="точка назначения по B" />
+    <Argument Address="C" Description="точка назначения по C" />
+  </Code>
+  <Code Name="G30" Group="0" Description="Возврат во вторую, третью, четвёртую референтную точку">
+    <Argument Address="P" Description="номер референтной точки (2–4)" />
+    <Argument Address="X" Description="промежуточная точка по X" />
+    <Argument Address="Y" Description="промежуточная точка по Y" />
+    <Argument Address="Z" Description="промежуточная точка по Z" />
+    <Argument Address="A" Description="промежуточная точка по A" />
+    <Argument Address="B" Description="промежуточная точка по B" />
+    <Argument Address="C" Description="промежуточная точка по C" />
+  </Code>
+  <Code Name="G30.1" Group="0" Description="Возврат в плавающую референтную точку">
+    <Argument Address="X" Description="промежуточная точка по X" />
+    <Argument Address="Y" Description="промежуточная точка по Y" />
+    <Argument Address="Z" Description="промежуточная точка по Z" />
+    <Argument Address="A" Description="промежуточная точка по A" />
+    <Argument Address="B" Description="промежуточная точка по B" />
+    <Argument Address="C" Description="промежуточная точка по C" />
+  </Code>
+  <Code Name="G31" Group="0" Description="Пропуск (измерение щупом)">
+    <Argument Address="X" Description="конечная точка по X" />
+    <Argument Address="Y" Description="конечная точка по Y" />
+    <Argument Address="Z" Description="конечная точка по Z" />
+    <Argument Address="A" Description="конечная точка по A" />
+    <Argument Address="B" Description="конечная точка по B" />
+    <Argument Address="C" Description="конечная точка по C" />
+    <Argument Address="F" Description="подача" />
+  </Code>
+  <Code Name="G33" Group="1" Description="Нарезание резьбы">
+    <Argument Address="Z" Description="конец резьбы" />
+    <Argument Address="F" Description="шаг резьбы" />
+  </Code>
+  <Code Name="G37" Group="0" Description="Автоматическое измерение длины инструмента">
+    <Argument Address="X" Description="точка измерения по X" />
+    <Argument Address="Y" Description="точка измерения по Y" />
+    <Argument Address="Z" Description="точка измерения по Z" />
+  </Code>
+  <Code Name="G38" Group="0" Description="Сохранение вектора коррекции на радиус" />
+  <Code Name="G39" Group="0" Description="Круговой переход на углу при коррекции на радиус" />
+  <Code Name="G40" Group="7" Description="Отмена коррекции на радиус" />
+  <Code Name="G41" Group="7" Description="Коррекция на радиус слева">
+    <Argument Address="D" Description="номер коррекции на радиус" />
+  </Code>
+  <Code Name="G42" Group="7" Description="Коррекция на радиус справа">
+    <Argument Address="D" Description="номер коррекции на радиус" />
+  </Code>
+  <Code Name="G43" Group="8" Description="Коррекция на длину, плюс">
+    <Argument Address="H" Description="номер коррекции на длину" />
+    <Argument Address="Z" Description="перемещение по Z" />
+  </Code>
+  <Code Name="G43.1" Group="8" Description="Коррекция на длину по оси инструмента" />
+  <Code Name="G43.4" Group="8" Description="Управление центром инструмента (тип 1)">
+    <Argument Address="H" Description="номер коррекции на длину" />
+  </Code>
+  <Code Name="G43.5" Group="8" Description="Управление центром инструмента (тип 2)">
+    <Argument Address="H" Description="номер коррекции на длину" />
+  </Code>
+  <Code Name="G44" Group="8" Description="Коррекция на длину, минус">
+    <Argument Address="H" Description="номер коррекции на длину" />
+    <Argument Address="Z" Description="перемещение по Z" />
+  </Code>
+  <Code Name="G49" Group="8" Description="Отмена коррекции на длину" />
+  <Code Name="G50" Group="11" Description="Отмена масштабирования" />
+  <Code Name="G51" Group="11" Description="Масштабирование">
+    <Argument Address="X" Description="центр масштабирования по X" />
+    <Argument Address="Y" Description="центр масштабирования по Y" />
+    <Argument Address="Z" Description="центр масштабирования по Z" />
+    <Argument Address="P" Description="коэффициент масштаба" />
+    <Argument Address="I" Description="коэффициент масштаба по X" />
+    <Argument Address="J" Description="коэффициент масштаба по Y" />
+    <Argument Address="K" Description="коэффициент масштаба по Z" />
+  </Code>
+  <Code Name="G52" Group="0" Description="Локальная система координат">
+    <Argument Address="X" Description="смещение локальной системы координат по X" />
+    <Argument Address="Y" Description="смещение локальной системы координат по Y" />
+    <Argument Address="Z" Description="смещение локальной системы координат по Z" />
+    <Argument Address="A" Description="смещение локальной системы координат по A" />
+    <Argument Address="B" Description="смещение локальной системы координат по B" />
+    <Argument Address="C" Description="смещение локальной системы координат по C" />
+  </Code>
+  <Code Name="G53" Group="0" Description="Перемещение в системе координат станка">
+    <Argument Address="X" Description="координата станка по X" />
+    <Argument Address="Y" Description="координата станка по Y" />
+    <Argument Address="Z" Description="координата станка по Z" />
+    <Argument Address="A" Description="координата станка по A" />
+    <Argument Address="B" Description="координата станка по B" />
+    <Argument Address="C" Description="координата станка по C" />
+  </Code>
+  <Code Name="G53.1" Group="0" Description="Ориентация инструмента по наклонной плоскости" />
+  <Code Name="G54" Group="14" Description="Система координат детали 1" />
+  <Code Name="G54.1" Group="14" Description="Дополнительные системы координат детали">
+    <Argument Address="P" Description="номер дополнительной системы координат" />
+  </Code>
+  <Code Name="G55" Group="14" Description="Система координат детали 2" />
+  <Code Name="G56" Group="14" Description="Система координат детали 3" />
+  <Code Name="G57" Group="14" Description="Система координат детали 4" />
+  <Code Name="G58" Group="14" Description="Система координат детали 5" />
+  <Code Name="G59" Group="14" Description="Система координат детали 6" />
+  <Code Name="G61" Group="15" Description="Режим точного останова" />
+  <Code Name="G62" Group="15" Description="Автоматическая коррекция подачи на углах" />
+  <Code Name="G63" Group="15" Description="Режим нарезания резьбы метчиком" />
+  <Code Name="G64" Group="15" Description="Режим резания" />
+  <Code Name="G65" Group="0" Description="Вызов макропрограммы">
+    <Argument Address="P" Description="номер макропрограммы" />
+    <Argument Address="L" Description="число повторений" />
+    <Argument Address="A" Description="аргумент макропрограммы" />
+    <Argument Address="B" Description="аргумент макропрограммы" />
+    <Argument Address="C" Description="аргумент макропрограммы" />
+    <Argument Address="D" Description="аргумент макропрограммы" />
+    <Argument Address="E" Description="аргумент макропрограммы" />
+    <Argument Address="F" Description="аргумент макропрограммы" />
+    <Argument Address="H" Description="аргумент макропрограммы" />
+    <Argument Address="I" Description="аргумент макропрограммы" />
+    <Argument Address="J" Description="аргумент макропрограммы" />
+    <Argument Address="K" Description="аргумент макропрограммы" />
+    <Argument Address="Q" Description="аргумент макропрограммы" />
+    <Argument Address="R" Description="аргумент макропрограммы" />
+    <Argument Address="S" Description="аргумент макропрограммы" />
+    <Argument Address="T" Description="аргумент макропрограммы" />
+    <Argument Address="U" Description="аргумент макропрограммы" />
+    <Argument Address="V" Description="аргумент макропрограммы" />
+    <Argument Address="W" Description="аргумент макропрограммы" />
+    <Argument Address="X" Description="аргумент макропрограммы" />
+    <Argument Address="Y" Description="аргумент макропрограммы" />
+    <Argument Address="Z" Description="аргумент макропрограммы" />
+  </Code>
+  <Code Name="G66" Group="12" Description="Модальный вызов макропрограммы">
+    <Argument Address="P" Description="номер макропрограммы" />
+    <Argument Address="L" Description="число повторений" />
+    <Argument Address="A" Description="аргумент макропрограммы" />
+    <Argument Address="B" Description="аргумент макропрограммы" />
+    <Argument Address="C" Description="аргумент макропрограммы" />
+    <Argument Address="D" Description="аргумент макропрограммы" />
+    <Argument Address="E" Description="аргумент макропрограммы" />
+    <Argument Address="F" Description="аргумент макропрограммы" />
+    <Argument Address="H" Description="аргумент макропрограммы" />
+    <Argument Address="I" Description="аргумент макропрограммы" />
+    <Argument Address="J" Description="аргумент макропрограммы" />
+    <Argument Address="K" Description="аргумент макропрограммы" />
+    <Argument Address="Q" Description="аргумент макропрограммы" />
+    <Argument Address="R" Description="аргумент макропрограммы" />
+    <Argument Address="S" Description="аргумент макропрограммы" />
+    <Argument Address="T" Description="аргумент макропрограммы" />
+    <Argument Address="U" Description="аргумент макропрограммы" />
+    <Argument Address="V" Description="аргумент макропрограммы" />
+    <Argument Address="W" Description="аргумент макропрограммы" />
+    <Argument Address="X" Description="аргумент макропрограммы" />
+    <Argument Address="Y" Description="аргумент макропрограммы" />
+    <Argument Address="Z" Description="аргумент макропрограммы" />
+  </Code>
+  <Code Name="G67" Group="12" Description="Отмена модального вызова макропрограммы" />
+  <Code Name="G68" Group="16" Description="Поворот системы координат">
+    <Argument Address="X" Description="центр поворота по X" />
+    <Argument Address="Y" Description="центр поворота по Y" />
+    <Argument Address="Z" Description="центр поворота по Z" />
+    <Argument Address="I" Description="ось поворота по X" />
+    <Argument Address="J" Description="ось поворота по Y" />
+    <Argument Address="K" Description="ось поворота по Z" />
+    <Argument Address="R" Description="угол поворота" />
+  </Code>
+  <Code Name="G68.1" Group="16" Description="Поворот системы координат в пространстве">
+    <Argument Address="X" Description="центр поворота по X" />
+    <Argument Address="Y" Description="центр поворота по Y" />
+    <Argument Address="Z" Description="центр поворота по Z" />
+    <Argument Address="I" Description="ось поворота по X" />
+    <Argument Address="J" Description="ось поворота по Y" />
+    <Argument Address="K" Description="ось поворота по Z" />
+    <Argument Address="R" Description="угол поворота" />
+  </Code>
+  <Code Name="G68.2" Group="16" Description="Наклонная плоскость обработки">
+    <Argument Address="X" Description="начало наклонной плоскости по X" />
+    <Argument Address="Y" Description="начало наклонной плоскости по Y" />
+    <Argument Address="Z" Description="начало наклонной плоскости по Z" />
+    <Argument Address="I" Description="первый угол поворота" />
+    <Argument Address="J" Description="второй угол поворота" />
+    <Argument Address="K" Description="третий угол поворота" />
+  </Code>
+  <Code Name="G69" Group="16" Description="Отмена поворота системы координат" />
+  <Code Name="G73" Group="9" Description="Цикл глубокого сверления с ломкой стружки">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="Q" Description="глубина одного прохода" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G74" Group="9" Description="Цикл нарезания левой резьбы метчиком">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="P" Description="пауза на дне отверстия, мс" Unit="Milliseconds" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G76" Group="9" Description="Цикл чистового растачивания">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="Q" Description="отвод от стенки на дне" />
+    <Argument Address="P" Description="пауза на дне отверстия, мс" Unit="Milliseconds" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G80" Group="9" Description="Отмена постоянного цикла" />
+  <Code Name="G81" Group="9" Description="Цикл сверления">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G82" Group="9" Description="Цикл сверления с паузой на дне">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="P" Description="пауза на дне отверстия, мс" Unit="Milliseconds" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G83" Group="9" Description="Цикл глубокого сверления с выводом">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="Q" Description="глубина одного прохода" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G84" Group="9" Description="Цикл нарезания резьбы метчиком">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="P" Description="пауза на дне отверстия, мс" Unit="Milliseconds" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G85" Group="9" Description="Цикл растачивания">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G86" Group="9" Description="Цикл растачивания с остановом шпинделя">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G87" Group="9" Description="Цикл обратного растачивания">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="Q" Description="отвод от стенки на дне" />
+    <Argument Address="P" Description="пауза на дне отверстия, мс" Unit="Milliseconds" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G88" Group="9" Description="Цикл растачивания с ручным выводом">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="P" Description="пауза на дне отверстия, мс" Unit="Milliseconds" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G89" Group="9" Description="Цикл растачивания с паузой на дне">
+    <Argument Address="X" Description="положение отверстия по X" />
+    <Argument Address="Y" Description="положение отверстия по Y" />
+    <Argument Address="Z" Description="дно отверстия" />
+    <Argument Address="R" Description="плоскость начала рабочей подачи" />
+    <Argument Address="P" Description="пауза на дне отверстия, мс" Unit="Milliseconds" />
+    <Argument Address="F" Description="подача" />
+    <Argument Address="K" Description="число повторений" />
+  </Code>
+  <Code Name="G90" Group="3" Description="Абсолютные размеры" />
+  <Code Name="G91" Group="3" Description="Размеры в приращениях" />
+  <Code Name="G92" Group="0" Description="Установка системы координат детали">
+    <Argument Address="X" Description="новая координата по X" />
+    <Argument Address="Y" Description="новая координата по Y" />
+    <Argument Address="Z" Description="новая координата по Z" />
+    <Argument Address="A" Description="новая координата по A" />
+    <Argument Address="B" Description="новая координата по B" />
+    <Argument Address="C" Description="новая координата по C" />
+  </Code>
+  <Code Name="G93" Group="5" Description="Подача обратно времени" />
+  <Code Name="G94" Group="5" Description="Подача в минуту" />
+  <Code Name="G95" Group="5" Description="Подача на оборот" />
+  <Code Name="G96" Group="13" Description="Постоянная скорость резания">
+    <Argument Address="S" Description="скорость резания, м/мин" />
+  </Code>
+  <Code Name="G97" Group="13" Description="Отмена постоянной скорости резания">
+    <Argument Address="S" Description="частота вращения шпинделя, об/мин" />
+  </Code>
+  <Code Name="G98" Group="10" Description="Возврат в начальную точку цикла" />
+  <Code Name="G99" Group="10" Description="Возврат в точку R цикла" />
+  <Code Name="G112" Group="21" Description="Полярная интерполяция (вариант записи)" />
+  <Code Name="G113" Group="21" Description="Отмена полярной интерполяции (вариант записи)" />
+  <Code Name="M0" Description="Останов программы" />
+  <Code Name="M1" Description="Останов по выбору" />
+  <Code Name="M2" Description="Конец программы" />
+  <Code Name="M3" Description="Шпиндель по часовой стрелке" />
+  <Code Name="M4" Description="Шпиндель против часовой стрелки" />
+  <Code Name="M5" Description="Останов шпинделя" />
+  <Code Name="M6" Description="Смена инструмента" />
+  <Code Name="M7" Description="Охлаждение туманом" />
+  <Code Name="M8" Description="Охлаждение включить" />
+  <Code Name="M9" Description="Охлаждение выключить" />
+  <Code Name="M19" Description="Ориентация шпинделя" />
+  <Code Name="M29" Description="Жёсткое нарезание резьбы" />
+  <Code Name="M30" Description="Конец программы с возвратом в начало" />
+  <Code Name="M98" Description="Вызов подпрограммы">
+    <Argument Address="P" Description="номер подпрограммы" />
+    <Argument Address="L" Description="число повторений" />
+  </Code>
+  <Code Name="M99" Description="Конец подпрограммы">
+    <Argument Address="P" Description="номер кадра возврата" />
+  </Code>
+</Reference>

@@ -11,8 +11,8 @@ public enum ArgumentSource
 {
   /// <summary>The base interpreter reads it with the command.</summary>
   Interpreter,
-  /// <summary>The Fanuc table: the command is written with it, the interpreter does not read it.</summary>
-  Fanuc,
+  /// <summary>The reference of the control: the command is written with it, the interpreter does not read it.</summary>
+  Reference,
   /// <summary>Added by the user.</summary>
   User,
 }
@@ -63,7 +63,7 @@ public sealed class ArgumentItem : ObservableObject
   public string SourceText => Source switch
   {
     ArgumentSource.Interpreter => "интерпретатор",
-    ArgumentSource.Fanuc => "Fanuc",
+    ArgumentSource.Reference => "справочник",
     _ => "добавлен",
   };
 

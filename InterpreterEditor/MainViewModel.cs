@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Xml.Linq;
 using InterpreterConfig;
-using InterpreterConfig.Fanuc;
 using InterpreterConfig.Fanuc.Macro;
 
 namespace InterpreterEditor;
@@ -16,7 +15,7 @@ public enum SourceFilter
   Interpreter,
   /// <summary>Commands whose execution was changed.</summary>
   Changed,
-  /// <summary>Fanuc codes that the interpreter does not read.</summary>
+  /// <summary>Codes of the reference that the interpreter does not read.</summary>
   NotInInterpreter,
 }
 
@@ -26,7 +25,7 @@ public sealed record AliasTarget(string Code, string Description);
 /// <summary>A choice of the source filter.</summary>
 public sealed record SourceFilterChoice(SourceFilter Value, string Title);
 
-/// <summary>A node of the command tree: a kind or a Fanuc group, with commands or other nodes.</summary>
+/// <summary>A node of the command tree: a kind or a group of the reference, with commands or other nodes.</summary>
 public sealed class TreeNode(string title, IEnumerable<object> children)
 {
   /// <summary>Title with the number of commands.</summary>
@@ -203,16 +202,19 @@ public sealed class MainViewModel : ObservableObject
 
     _context.ConfigurationFolder = Path.GetDirectoryName(configurationPath);
     _context.Methods = catalog.Methods.Select(m => m.Address).ToList();
+    _references = ControlReference.LoadFolder(ReferencesFolder, warnings);
+    _cncSystem = CncSystemOf(snciPath);
+    _context.Reference = ChooseReference(snciPath);
     var byCode = catalog.Commands.ToDictionary(c => c.Code, StringComparer.Ordinal);
     _context.Commands = byCode;
     AliasTargets = catalog.Commands
       .Where(c => c.Kind != CommandKind.Address && c.Handler.Length > 0)
       .OrderBy(c => c.Code, Comparer<string>.Create(CommandCode.Compare))
-      .Select(c => new AliasTarget(c.Code, FanucCodes.Find(c.Code)?.Description ?? c.Comment))
+      .Select(c => new AliasTarget(c.Code, _context.Reference.Find(c.Code)?.Description ?? c.Comment))
       .ToList();
     OnPropertyChanged(nameof(AliasTargets));
     var codes = byCode.Keys
-      .Concat(FanucCodes.All.Select(c => c.Code))
+      .Concat(_context.Reference.All.Select(c => c.Code))
       .Concat(configuration.Settings.Select(s => s.Code))
       .Distinct(StringComparer.Ordinal);
     _items = codes
@@ -221,6 +223,8 @@ public sealed class MainViewModel : ObservableObject
       .ToList();
 
     _snciPath = snciPath;
+    OnPropertyChanged(nameof(ReferenceTitle));
+    OnPropertyChanged(nameof(Reference));
     _builtSnci = builtSnci;
     _configurationPath = configurationPath;
     _preprocessFile = configuration.PreprocessFile;
@@ -240,9 +244,82 @@ public sealed class MainViewModel : ObservableObject
     Selected = null;
 
     int inInterpreter = _items.Count(i => i.Command != null);
-    Status = $"Интерпретатор: {inInterpreter} команд; кодов Fanuc, которых он не читает: {_items.Count - inInterpreter}; " +
+    string reference = _context.Reference.IsEmpty
+      ? "справочник стойки не выбран"
+      : $"кодов справочника {_context.Reference.Control}, которых он не читает: {_items.Count - inInterpreter}";
+    Status = $"Интерпретатор: {inInterpreter} команд; {reference}; " +
              $"изменено: {configuration.Settings.Count()}; программ станка: {_context.Programs.Programs.Count}; " +
              $"сборка: {builtSnci}{(warnings.Count > 0 ? $"; предупреждений: {warnings.Count} (Вид → Предупреждения)" : "")}";
+  }
+
+  /// <summary>The folder of the reference files next to the editor.</summary>
+  public static string ReferencesFolder => Path.Combine(AppContext.BaseDirectory, ControlReference.FolderName);
+
+  private List<ControlReference> _references = [];
+  private string? _cncSystem;
+
+  /// <summary>The references of the folder <c>References</c>, for the menu.</summary>
+  public IReadOnlyList<ControlReference> References => _references;
+
+  /// <summary>The reference shown now.</summary>
+  public ControlReference Reference => _context.Reference;
+
+  /// <summary>Whether the reference is chosen by <c>CNCSystem</c> of the <c>.snci</c> file, not by the user.</summary>
+  public bool IsReferenceAutomatic => _snciPath == null || !_settings.References.ContainsKey(_snciPath);
+
+  /// <summary>What the menu and the status say about the reference.</summary>
+  public string ReferenceTitle => _context.Reference.IsEmpty
+    ? "Справочник стойки: нет"
+    : $"Справочник стойки: {_context.Reference.Control}{(IsReferenceAutomatic ? " (по CNCSystem)" : "")}";
+
+  /// <summary>
+  /// The reference of an interpreter: the one the user chose for it, otherwise the one whose control is named in
+  /// <c>CNCSystem</c> of its <c>.snci</c> file, otherwise none.
+  /// </summary>
+  private ControlReference ChooseReference(string snciPath)
+  {
+    if (_settings.References.TryGetValue(snciPath, out string? chosen))
+    {
+      if (chosen.Length == 0)
+        return ControlReference.Empty;
+      if (_references.FirstOrDefault(r => string.Equals(r.Control, chosen, StringComparison.OrdinalIgnoreCase)) is { } reference)
+        return reference;
+    }
+
+    return ControlReference.ForSystem(_references, _cncSystem) ?? ControlReference.Empty;
+  }
+
+  /// <summary>
+  /// Chooses the reference of the opened interpreter: a control name, <c>""</c> for none, <c>null</c> for the choice by
+  /// <c>CNCSystem</c>. Returns why it cannot be changed now, or <c>null</c>.
+  /// </summary>
+  public string? SetReference(string? control)
+  {
+    if (_snciPath == null)
+      return "Сначала откройте интерпретатор.";
+    if (_dirty)
+      return "Сохраните настройку или отмените изменения: при смене справочника список команд строится заново.";
+
+    if (control == null)
+      _settings.References.Remove(_snciPath);
+    else
+      _settings.References[_snciPath] = control;
+    _settings.Save();
+    Open(_snciPath);
+    return null;
+  }
+
+  /// <summary>Reads <c>CNCSystem</c> of a <c>.snci</c> file; <c>null</c> when it has none.</summary>
+  private static string? CncSystemOf(string snciPath)
+  {
+    try
+    {
+      return XDocument.Load(snciPath).Root?.Element("CNCSystem")?.Value;
+    }
+    catch (Exception ex) when (ex is System.Xml.XmlException or IOException)
+    {
+      return null;
+    }
   }
 
   /// <summary>Saves the configuration. Returns <c>false</c> and says why when a setting is incomplete.</summary>
@@ -550,8 +627,8 @@ public sealed class MainViewModel : ObservableObject
     {
       var groups = gCodes
         .GroupBy(i => i.Group)
-        .OrderBy(g => g.Key == FanucCodes.NoGroup ? int.MaxValue : g.Key)
-        .Select(g => new TreeNode($"{FanucCodes.GroupName(g.Key)} ({g.Count()})", g));
+        .OrderBy(g => g.Key == ControlReference.NoGroup ? int.MaxValue : g.Key)
+        .Select(g => new TreeNode($"{_context.Reference.GroupName(g.Key)} ({g.Count()})", g));
       Tree.Add(new TreeNode($"Команды G ({gCodes.Count})", groups));
     }
 

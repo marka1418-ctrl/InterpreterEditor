@@ -56,6 +56,9 @@
       </MenuItem>
       <MenuItem Header="_Вид">
         <MenuItem Header="_Предупреждения…" Click="OnShowWarnings" />
+        <MenuItem x:Name="ReferenceMenu" Header="{Binding ReferenceTitle}" IsEnabled="{Binding IsOpen}" SubmenuOpened="OnReferenceMenuOpened">
+          <MenuItem Header="(список справочников)" />
+        </MenuItem>
       </MenuItem>
       <MenuItem Header="_Сервис" IsEnabled="{Binding IsOpen}">
         <MenuItem Header="_Предобработка кадров…" Click="OnOpenPreprocess"
@@ -198,7 +201,7 @@
                     <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RegisterText, Mode=OneWay}" IsReadOnly="True" Margin="0,2" />
                     <TextBlock Grid.Row="2" Text="Обработчик:" Margin="0,2,10,2" />
                     <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding HandlerText, Mode=OneWay}" IsReadOnly="True" Margin="0,2" />
-                    <TextBlock Grid.Row="3" Text="Группа Fanuc:" Margin="0,2,10,2" />
+                    <TextBlock Grid.Row="3" Text="Группа:" Margin="0,2,10,2" />
                     <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding GroupText, Mode=OneWay}" IsReadOnly="True" Margin="0,2" />
                     <TextBlock Grid.Row="4" Text="Описание:" Margin="0,2,10,2"
                                Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}" />
@@ -268,8 +271,8 @@
                         <TextBox x:Name="NewArgumentDescription" ToolTip="Что означает аргумент, например «время паузы, мс»" />
                       </DockPanel>
                       <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"
-                                 Visibility="{Binding HasFanucArguments, Converter={StaticResource BoolToVisibility}}"
-                                 Text="Аргументы «Fanuc» есть в языке Fanuc, но интерпретатор их не читает. Он начнёт читать их с этой командой, когда ей задано выполнение или изменены аргументы." />
+                                 Visibility="{Binding HasReferenceArguments, Converter={StaticResource BoolToVisibility}}"
+                                 Text="Аргументы «справочник» есть в языке стойки, но интерпретатор их не читает. Он начнёт читать их с этой командой, когда ей задано выполнение или изменены аргументы." />
                       <Border Background="#FFF1D6" BorderBrush="#E08A00" BorderThickness="1" CornerRadius="2" Padding="6,3" Margin="0,4,0,0">
                         <Border.Style>
                           <Style TargetType="Border">

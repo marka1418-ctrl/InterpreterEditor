@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- G and M codes of Sinumerik 840D sl / 828D / One, milling, by the programming manual (Fundamentals).
+     Words of the language (TRANS, ROT, CYCLE81 …) are not listed yet: the editor does not show them as codes. -->
+<Reference Control="Sinumerik" Description="Sinumerik 840D sl / 828D / One, фрезерные, по руководству программирования" FormatVersion="1">
+  <Group Number="1" Name="1 — модальные перемещения (интерполяция)" />
+  <Group Number="2" Name="2 — немодальные перемещения, пауза" />
+  <Group Number="3" Name="3 — программируемый фрейм, ограничение рабочей зоны, полюс" />
+  <Group Number="6" Name="6 — выбор плоскости" />
+  <Group Number="7" Name="7 — коррекция на радиус инструмента" />
+  <Group Number="8" Name="8 — настраиваемое смещение нуля" />
+  <Group Number="9" Name="9 — подавление фреймов" />
+  <Group Number="10" Name="10 — точный останов / управление траекторией" />
+  <Group Number="11" Name="11 — точный останов в кадре" />
+  <Group Number="12" Name="12 — критерий смены кадра при точном останове" />
+  <Group Number="13" Name="13 — дюймы / миллиметры" />
+  <Group Number="14" Name="14 — абсолютные / в приращениях" />
+  <Group Number="15" Name="15 — вид подачи" />
+  <Group Number="18" Name="18 — поведение на углах при коррекции на радиус" />
+  <Group Number="47" Name="47 — режим внешнего языка ЧПУ" />
+  <Code Name="G0" Group="1" Description="Ускоренное перемещение" />
+  <Code Name="G1" Group="1" Description="Линейная интерполяция" />
+  <Code Name="G2" Group="1" Description="Круговая интерполяция по часовой стрелке" />
+  <Code Name="G3" Group="1" Description="Круговая интерполяция против часовой стрелки" />
+  <Code Name="G4" Group="2" Description="Пауза">
+    <Argument Address="F" Description="время паузы, с" />
+    <Argument Address="S" Description="время паузы в оборотах шпинделя" />
+  </Code>
+  <Code Name="G9" Group="11" Description="Точный останов в кадре" />
+  <Code Name="G17" Group="6" Description="Плоскость XY" />
+  <Code Name="G18" Group="6" Description="Плоскость ZX" />
+  <Code Name="G19" Group="6" Description="Плоскость YZ" />
+  <Code Name="G25" Group="3" Description="Нижнее ограничение рабочей зоны; с S — минимальная частота шпинделя">
+    <Argument Address="X" Description="нижняя граница по X" />
+    <Argument Address="Y" Description="нижняя граница по Y" />
+    <Argument Address="Z" Description="нижняя граница по Z" />
+    <Argument Address="S" Description="минимальная частота шпинделя, об/мин" />
+  </Code>
+  <Code Name="G26" Group="3" Description="Верхнее ограничение рабочей зоны; с S — максимальная частота шпинделя">
+    <Argument Address="X" Description="верхняя граница по X" />
+    <Argument Address="Y" Description="верхняя граница по Y" />
+    <Argument Address="Z" Description="верхняя граница по Z" />
+    <Argument Address="S" Description="максимальная частота шпинделя, об/мин" />
+  </Code>
+  <Code Name="G33" Group="1" Description="Нарезание резьбы с постоянным шагом">
+    <Argument Address="Z" Description="конец резьбы" />
+    <Argument Address="K" Description="шаг резьбы" />
+  </Code>
+  <Code Name="G34" Group="1" Description="Нарезание резьбы с линейно возрастающим шагом" />
+  <Code Name="G35" Group="1" Description="Нарезание резьбы с линейно убывающим шагом" />
+  <Code Name="G40" Group="7" Description="Отмена коррекции на радиус инструмента" />
+  <Code Name="G41" Group="7" Description="Коррекция на радиус слева от контура" />
+  <Code Name="G42" Group="7" Description="Коррекция на радиус справа от контура" />
+  <Code Name="G53" Group="9" Description="Подавление настраиваемого и программируемого смещения нуля в кадре" />
+  <Code Name="G54" Group="8" Description="Настраиваемое смещение нуля 1" />
+  <Code Name="G55" Group="8" Description="Настраиваемое смещение нуля 2" />
+  <Code Name="G56" Group="8" Description="Настраиваемое смещение нуля 3" />
+  <Code Name="G57" Group="8" Description="Настраиваемое смещение нуля 4" />
+  <Code Name="G58" Group="3" Description="Осевое программируемое смещение нуля, заменяющее">
+    <Argument Address="X" Description="смещение по X" />
+    <Argument Address="Y" Description="смещение по Y" />
+    <Argument Address="Z" Description="смещение по Z" />
+  </Code>
+  <Code Name="G59" Group="3" Description="Осевое программируемое смещение нуля, аддитивное">
+    <Argument Address="X" Description="смещение по X" />
+    <Argument Address="Y" Description="смещение по Y" />
+    <Argument Address="Z" Description="смещение по Z" />
+  </Code>
+  <Code Name="G60" Group="10" Description="Точный останов (модально)" />
+  <Code Name="G63" Group="2" Description="Нарезание резьбы метчиком с компенсирующим патроном" />
+  <Code Name="G64" Group="10" Description="Режим управления траекторией" />
+  <Code Name="G641" Group="10" Description="Управление траекторией со сглаживанием по расстоянию" />
+  <Code Name="G642" Group="10" Description="Сглаживание с соблюдением допусков осей" />
+  <Code Name="G643" Group="10" Description="Сглаживание внутри кадра" />
+  <Code Name="G644" Group="10" Description="Сглаживание с максимально возможной динамикой" />
+  <Code Name="G645" Group="10" Description="Сглаживание углов и касательных переходов кадров" />
+  <Code Name="G70" Group="13" Description="Ввод геометрии в дюймах" />
+  <Code Name="G71" Group="13" Description="Ввод геометрии в миллиметрах" />
+  <Code Name="G74" Group="2" Description="Подвод к референтной точке" />
+  <Code Name="G75" Group="2" Description="Подвод к фиксированной точке" />
+  <Code Name="G90" Group="14" Description="Абсолютные размеры" />
+  <Code Name="G91" Group="14" Description="Размеры в приращениях" />
+  <Code Name="G93" Group="15" Description="Подача обратно времени" />
+  <Code Name="G94" Group="15" Description="Подача в минуту" />
+  <Code Name="G95" Group="15" Description="Подача на оборот" />
+  <Code Name="G96" Group="15" Description="Постоянная скорость резания">
+    <Argument Address="S" Description="скорость резания, м/мин" />
+  </Code>
+  <Code Name="G97" Group="15" Description="Отмена постоянной скорости резания">
+    <Argument Address="S" Description="частота вращения шпинделя, об/мин" />
+  </Code>
+  <Code Name="G110" Group="3" Description="Полюс относительно последней запрограммированной точки">
+    <Argument Address="X" Description="полюс по X" />
+    <Argument Address="Y" Description="полюс по Y" />
+  </Code>
+  <Code Name="G111" Group="3" Description="Полюс относительно нуля системы координат детали">
+    <Argument Address="X" Description="полюс по X" />
+    <Argument Address="Y" Description="полюс по Y" />
+  </Code>
+  <Code Name="G112" Group="3" Description="Полюс относительно последнего действующего полюса">
+    <Argument Address="X" Description="полюс по X" />
+    <Argument Address="Y" Description="полюс по Y" />
+  </Code>
+  <Code Name="G147" Group="2" Description="Мягкий подвод по прямой" />
+  <Code Name="G148" Group="2" Description="Мягкий отвод по прямой" />
+  <Code Name="G153" Group="9" Description="Подавление смещений нуля в кадре, включая базовый фрейм" />
+  <Code Name="G247" Group="2" Description="Мягкий подвод по четверти окружности" />
+  <Code Name="G248" Group="2" Description="Мягкий отвод по четверти окружности" />
+  <Code Name="G290" Group="47" Description="Режим языка Siemens" />
+  <Code Name="G291" Group="47" Description="Режим внешнего языка ЧПУ (ISO)" />
+  <Code Name="G331" Group="1" Description="Нарезание резьбы метчиком без компенсирующего патрона">
+    <Argument Address="Z" Description="глубина резьбы" />
+    <Argument Address="K" Description="шаг резьбы" />
+  </Code>
+  <Code Name="G332" Group="1" Description="Отвод при нарезании резьбы метчиком без компенсирующего патрона">
+    <Argument Address="Z" Description="точка отвода" />
+    <Argument Address="K" Description="шаг резьбы" />
+  </Code>
+  <Code Name="G347" Group="2" Description="Мягкий подвод по полуокружности" />
+  <Code Name="G348" Group="2" Description="Мягкий отвод по полуокружности" />
+  <Code Name="G450" Group="18" Description="Переходная окружность на внешних углах" />
+  <Code Name="G451" Group="18" Description="Пересечение эквидистант на внешних углах" />
+  <Code Name="G500" Group="8" Description="Отмена настраиваемого смещения нуля" />
+  <Code Name="G505" Group="8" Description="Настраиваемое смещение нуля 5 (дальше G506…G599)" />
+  <Code Name="G601" Group="12" Description="Смена кадра при точном останове «точно»" />
+  <Code Name="G602" Group="12" Description="Смена кадра при точном останове «грубо»" />
+  <Code Name="G603" Group="12" Description="Смена кадра по окончании интерполяции" />
+  <Code Name="G700" Group="13" Description="Ввод в дюймах, включая подачу" />
+  <Code Name="G710" Group="13" Description="Ввод в миллиметрах, включая подачу" />
+  <Code Name="G931" Group="15" Description="Подача задаётся временем перемещения" />
+  <Code Name="M0" Description="Останов программы" />
+  <Code Name="M1" Description="Останов по выбору" />
+  <Code Name="M2" Description="Конец программы" />
+  <Code Name="M3" Description="Шпиндель по часовой стрелке" />
+  <Code Name="M4" Description="Шпиндель против часовой стрелки" />
+  <Code Name="M5" Description="Останов шпинделя" />
+  <Code Name="M6" Description="Смена инструмента" />
+  <Code Name="M17" Description="Конец подпрограммы" />
+  <Code Name="M19" Description="Позиционирование шпинделя" />
+  <Code Name="M30" Description="Конец программы с возвратом в начало" />
+  <Code Name="M40" Description="Автоматический выбор ступени редуктора" />
+  <Code Name="M41" Description="Ступень редуктора 1" />
+  <Code Name="M42" Description="Ступень редуктора 2" />
+  <Code Name="M43" Description="Ступень редуктора 3" />
+  <Code Name="M44" Description="Ступень редуктора 4" />
+  <Code Name="M45" Description="Ступень редуктора 5" />
+  <Code Name="M70" Description="Переключение шпинделя в режим оси" />
+</Reference>

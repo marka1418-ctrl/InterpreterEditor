@@ -235,6 +235,39 @@ public partial class MainWindow : Window
     return item;
   }
 
+  /// <summary>Fills «Вид → Справочник стойки»: by CNCSystem, each reference of the folder, none.</summary>
+  private void OnReferenceMenuOpened(object sender, RoutedEventArgs e)
+  {
+    if (e.OriginalSource != ReferenceMenu)
+      return;
+
+    ReferenceMenu.Items.Clear();
+    ReferenceMenu.Items.Add(ReferenceItem("Автоматически — по CNCSystem из .snci", null, _model.IsReferenceAutomatic));
+    ReferenceMenu.Items.Add(new Separator());
+    foreach (InterpreterConfig.ControlReference reference in _model.References)
+    {
+      var item = ReferenceItem(reference.Description.Length > 0 ? $"{reference.Control} — {reference.Description}" : reference.Control,
+        reference.Control, !_model.IsReferenceAutomatic && _model.Reference == reference);
+      item.ToolTip = reference.Path;
+      ReferenceMenu.Items.Add(item);
+    }
+    if (_model.References.Count == 0)
+      ReferenceMenu.Items.Add(new MenuItem { Header = $"В папке {MainViewModel.ReferencesFolder} нет справочников", IsEnabled = false });
+    ReferenceMenu.Items.Add(new Separator());
+    ReferenceMenu.Items.Add(ReferenceItem("Без справочника — только команды интерпретатора", "", !_model.IsReferenceAutomatic && _model.Reference.IsEmpty));
+  }
+
+  private MenuItem ReferenceItem(string header, string? control, bool isCurrent)
+  {
+    var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = isCurrent };
+    item.Click += (_, _) =>
+    {
+      if (_model.SetReference(control) is { } problem)
+        MessageBox.Show(this, problem, "Справочник стойки", MessageBoxButton.OK, MessageBoxImage.Information);
+    };
+    return item;
+  }
+
   private void OnShowWarnings(object sender, RoutedEventArgs e) =>
     MessageBox.Show(this, _model.Warnings.Length > 0 ? _model.Warnings : "Предупреждений нет.", "Предупреждения",
       MessageBoxButton.OK, MessageBoxImage.Information);

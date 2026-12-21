@@ -3,7 +3,6 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Media;
 using InterpreterConfig;
-using InterpreterConfig.Fanuc;
 
 namespace InterpreterEditor;
 
@@ -14,7 +13,7 @@ public enum CommandState
   Standard,
   /// <summary>Executed in another way than in the base interpreter.</summary>
   Changed,
-  /// <summary>A Fanuc code the base interpreter does not read.</summary>
+  /// <summary>A code of the reference of the control the base interpreter does not read.</summary>
   NotInInterpreter,
 }
 
@@ -32,10 +31,13 @@ public sealed class EditorContext
 
   /// <summary>The programs of the machine in the folder <c>Programs</c> next to the configuration.</summary>
   public InterpreterConfig.Fanuc.Macro.MacroLibrary Programs { get; set; } = InterpreterConfig.Fanuc.Macro.MacroLibrary.Empty;
+
+  /// <summary>The reference of the control: descriptions, groups and arguments of codes, and the codes the interpreter does not read.</summary>
+  public ControlReference Reference { get; set; } = ControlReference.Empty;
 }
 
 /// <summary>
-/// A command of the list: the command of the base interpreter or a Fanuc code it does not read, and its setting.
+/// A command of the list: the command of the base interpreter or a code of the reference it does not read, and its setting.
 /// </summary>
 public sealed class CommandItem : ObservableObject
 {
@@ -45,7 +47,7 @@ public sealed class CommandItem : ObservableObject
   private static readonly Brush ErrorBrush = Frozen(Color.FromRgb(0xD0, 0x30, 0x30));
 
   private readonly Action _changed;
-  private readonly FanucCode? _fanuc;
+  private readonly ReferenceCode? _reference;
   private ExecutionMode _mode;
   private string _waitSeconds = "";
   private string _program = "";
@@ -72,10 +74,10 @@ public sealed class CommandItem : ObservableObject
     _context = context;
     _changed = changed;
     _logicFile = setting is { Mode: ExecutionMode.Logic } ? setting.LogicFile : CommandSetting.DefaultLogicFile(code);
-    _fanuc = FanucCodes.Find(code);
+    _reference = context.Reference.Find(code);
     Kind = command?.Kind ?? (code[0] switch { 'G' => CommandKind.G, 'M' => CommandKind.M, _ => CommandKind.Address });
-    Group = Kind == CommandKind.G ? FanucCodes.GroupOf(code) : FanucCodes.NoGroup;
-    IsCustom = command == null && _fanuc == null;
+    Group = Kind == CommandKind.G ? context.Reference.GroupOf(code) : ControlReference.NoGroup;
+    IsCustom = command == null && _reference == null;
     if (setting != null)
     {
       _mode = setting.Mode;
@@ -97,20 +99,20 @@ public sealed class CommandItem : ObservableObject
   }
 
   /// <summary>
-  /// The arguments of a command nobody changed: those of the interpreter (with the unit of the Fanuc table), then
-  /// those of the Fanuc table the interpreter does not read.
+  /// The arguments of a command nobody changed: those of the interpreter (with the unit of the reference), then
+  /// those of the reference the interpreter does not read.
   /// </summary>
   private IEnumerable<ArgumentItem> DefaultArguments(IReadOnlyList<CommandParameter> interpreter)
   {
-    IReadOnlyList<FanucArgument> fanuc = FanucCodes.ArgumentsOf(Code);
+    IReadOnlyList<ReferenceArgument> reference = _context.Reference.ArgumentsOf(Code);
     foreach (CommandParameter parameter in interpreter)
     {
-      ArgumentUnit unit = fanuc.FirstOrDefault(f => f.Address == parameter.Address)?.Unit ?? ArgumentUnit.Number;
+      ArgumentUnit unit = reference.FirstOrDefault(f => f.Address == parameter.Address)?.Unit ?? ArgumentUnit.Number;
       yield return new ArgumentItem(parameter.Address, parameter.Description, unit, ArgumentSource.Interpreter, Changed);
     }
 
-    foreach (FanucArgument argument in fanuc.Where(f => interpreter.All(p => p.Address != f.Address)))
-      yield return new ArgumentItem(argument.Address, argument.Description, argument.Unit, ArgumentSource.Fanuc, Changed);
+    foreach (ReferenceArgument argument in reference.Where(f => interpreter.All(p => p.Address != f.Address)))
+      yield return new ArgumentItem(argument.Address, argument.Description, argument.Unit, ArgumentSource.Reference, Changed);
   }
 
   /// <summary>
@@ -119,16 +121,16 @@ public sealed class CommandItem : ObservableObject
   /// </summary>
   private IEnumerable<ArgumentItem> StoredArguments(IReadOnlyList<CommandParameter> interpreter, List<CommandArgument> stored)
   {
-    IReadOnlyList<FanucArgument> fanuc = FanucCodes.ArgumentsOf(Code);
+    IReadOnlyList<ReferenceArgument> reference = _context.Reference.ArgumentsOf(Code);
     bool variablesStored = stored.Any(a => a.Variable != null);
     foreach (CommandArgument argument in stored)
     {
       CommandParameter? own = interpreter.FirstOrDefault(p => p.Address == argument.Address);
-      FanucArgument? table = fanuc.FirstOrDefault(f => f.Address == argument.Address);
+      ReferenceArgument? table = reference.FirstOrDefault(f => f.Address == argument.Address);
       if (own != null)
         yield return new ArgumentItem(argument.Address, own.Description, argument.Unit, ArgumentSource.Interpreter, Changed).WithCall(argument, variablesStored);
       else if (table != null && argument.Description.Length == 0)
-        yield return new ArgumentItem(argument.Address, table.Description, argument.Unit, ArgumentSource.Fanuc, Changed).WithCall(argument, variablesStored);
+        yield return new ArgumentItem(argument.Address, table.Description, argument.Unit, ArgumentSource.Reference, Changed).WithCall(argument, variablesStored);
       else
         yield return new ArgumentItem(argument.Address, argument.Description, argument.Unit, ArgumentSource.User, Changed).WithCall(argument, variablesStored);
     }
@@ -142,7 +144,7 @@ public sealed class CommandItem : ObservableObject
   /// <summary>Kind of the command.</summary>
   public CommandKind Kind { get; }
 
-  /// <summary>A command the user added: neither the interpreter nor the Fanuc table knows it.</summary>
+  /// <summary>A command the user added: neither the interpreter nor the reference knows it.</summary>
   public bool IsCustom { get; }
 
   /// <summary>Description of a command the user added.</summary>
@@ -160,7 +162,7 @@ public sealed class CommandItem : ObservableObject
     }
   }
 
-  /// <summary>Fanuc group of a G code.</summary>
+  /// <summary>Group of a G code in the reference.</summary>
   public int Group { get; }
 
   /// <summary>The command of the base interpreter, or <c>null</c>.</summary>
@@ -182,8 +184,8 @@ public sealed class CommandItem : ObservableObject
     Arguments.Any(a => a.Source != ArgumentSource.Interpreter || a.Unit != ArgumentUnit.Number)
     || !Arguments.Select(a => a.Address).SequenceEqual((Command?.Parameters ?? []).Select(p => p.Address));
 
-  /// <summary>Whether there are arguments of the Fanuc table: the interpreter reads them once the command is configured.</summary>
-  public bool HasFanucArguments => Arguments.Any(a => a.Source == ArgumentSource.Fanuc);
+  /// <summary>Whether there are arguments of the reference: the interpreter reads them once the command is configured.</summary>
+  public bool HasReferenceArguments => Arguments.Any(a => a.Source == ArgumentSource.Reference);
 
   /// <summary>Adds an argument; returns why it cannot be added, or <c>null</c>.</summary>
   public string? AddArgument(string address, string description)
@@ -200,7 +202,7 @@ public sealed class CommandItem : ObservableObject
     return null;
   }
 
-  /// <summary>Removes an argument of the Fanuc table or added by the user.</summary>
+  /// <summary>Removes an argument of the reference or added by the user.</summary>
   public void RemoveArgument(ArgumentItem argument)
   {
     if (!argument.IsRemovable || !Arguments.Remove(argument))
@@ -240,8 +242,8 @@ public sealed class CommandItem : ObservableObject
     _ => "Стандартно",
   };
 
-  /// <summary>Description of the code: from the Fanuc table, otherwise the comment of the register.</summary>
-  public string Description => _fanuc?.Description ?? Command?.Comment ?? _customDescription;
+  /// <summary>Description of the code: from the reference, otherwise the comment of the register.</summary>
+  public string Description => _reference?.Description ?? Command?.Comment ?? _customDescription;
 
   /// <summary>Title of the command in the list.</summary>
   public string Title => Description.Length > 0 ? $"{Code}    {Description}" : Code;
@@ -258,8 +260,8 @@ public sealed class CommandItem : ObservableObject
   /// <summary>Handler of the base interpreter.</summary>
   public string HandlerText => IsMacroCommand ? "макрообработка" : Command == null ? "—" : Command.Handler.Length > 0 ? Command.Handler : "нет (команда читается без действия)";
 
-  /// <summary>Fanuc group.</summary>
-  public string GroupText => Kind == CommandKind.G ? FanucCodes.GroupName(Group) : "—";
+  /// <summary>Group in the reference.</summary>
+  public string GroupText => Kind == CommandKind.G && Group != ControlReference.NoGroup ? _context.Reference.GroupName(Group) : "—";
 
   /// <summary>Text of the "standard" choice.</summary>
   public string StandardText => IsMacroCommand
@@ -481,7 +483,7 @@ public sealed class CommandItem : ObservableObject
   public string UnusedNote { get => _unusedNote; private set => Set(ref _unusedNote, value); }
 
   /// <summary>
-  /// Marks the arguments nobody uses: an argument of the Fanuc table or added by the user is read only when the
+  /// Marks the arguments nobody uses: an argument of the reference or added by the user is read only when the
   /// setting is stored, and its value is used only by a dwell from the arguments (a time) or by the logic that names
   /// it. The arguments of the interpreter are its handler's.
   /// </summary>

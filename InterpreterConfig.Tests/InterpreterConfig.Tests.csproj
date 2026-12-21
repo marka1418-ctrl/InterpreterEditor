@@ -20,4 +20,8 @@
     <ProjectReference Include="..\InterpreterConfig.Fanuc\InterpreterConfig.Fanuc.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\InterpreterEditor\References\*.xml" Link="References\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

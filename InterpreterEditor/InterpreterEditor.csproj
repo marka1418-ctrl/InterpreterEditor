@@ -17,4 +17,8 @@
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- references of the controls, chosen by CNCSystem of the .snci or in the menu -->
+    <None Include="References\*.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

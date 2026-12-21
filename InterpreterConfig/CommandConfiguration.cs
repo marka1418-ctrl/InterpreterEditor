@@ -48,7 +48,7 @@ public sealed class CommandSetting
   /// <summary>The command of the interpreter <see cref="ExecutionMode.Alias"/> executes (<c>G73</c>).</summary>
   public string AliasOf { get; set; } = "";
 
-  /// <summary>Description of a command the user added; empty for a command of the interpreter or the Fanuc table.</summary>
+  /// <summary>Description of a command the user added; empty for a command of the interpreter or the reference of the control.</summary>
   public string Description { get; set; } = "";
 
   /// <summary>

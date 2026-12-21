@@ -15,6 +15,12 @@ public sealed class EditorSettings
   /// <summary>The program the logic files are opened in; <c>null</c> for Notepad.</summary>
   public string? LogicEditor { get; set; }
 
+  /// <summary>
+  /// The reference of the control the user chose for an interpreter, by the path of its <c>.snci</c> file: the name of
+  /// the control, or empty for none. An interpreter not listed gets the reference by <c>CNCSystem</c>.
+  /// </summary>
+  public Dictionary<string, string> References { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
   /// <summary>Reads the settings; a missing or damaged file gives empty settings.</summary>
   public static EditorSettings Load()
   {

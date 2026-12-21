@@ -1,5 +1,4 @@
 using InterpreterConfig;
-using InterpreterConfig.Fanuc;
 
 namespace InterpreterConfig.Tests;
 
@@ -10,47 +9,95 @@ public sealed class ReferenceAndCatalogTests
   private static readonly string BuiltSnci = Path.GetFullPath(Path.Combine(
     AppContext.BaseDirectory, "..", "..", "..", "..", "NewInterpreter", "bin", "Debug", "NewInterpreter.snci"));
 
+  /// <summary>The reference files of the editor (InterpreterEditor\References), copied next to the tests.</summary>
+  private static readonly string ReferencesFolder = Path.Combine(AppContext.BaseDirectory, ControlReference.FolderName);
+
+  private static readonly Lazy<ControlReference> FanucReference = new(() => ControlReference.Load(Path.Combine(ReferencesFolder, "Fanuc.xml")));
+
+  private static ControlReference Fanuc => FanucReference.Value;
+
   [TestMethod]
-  public void FanucCodes_KnowsTheManualGroups()
+  public void Reference_EveryFileOfTheEditorIsValid()
   {
-    Assert.AreEqual(1, FanucCodes.GroupOf("G01"));
-    Assert.AreEqual(9, FanucCodes.GroupOf("G81"));
-    Assert.AreEqual(16, FanucCodes.GroupOf("G68.2"));
-    Assert.AreEqual(FanucCodes.NoGroup, FanucCodes.GroupOf("M3"));
-    Assert.AreEqual("Цикл сверления", FanucCodes.Find("g81")!.Description);
+    var errors = new List<string>();
+    var references = ControlReference.LoadFolder(ReferencesFolder, errors);
+    Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+    CollectionAssert.IsSubsetOf(new[] { "Fanuc", "Sinumerik" }, references.Select(r => r.Control).ToArray());
+    foreach (ControlReference reference in references)
+    {
+      Assert.IsNotEmpty(reference.All, reference.Control);
+      foreach (ReferenceCode code in reference.All)
+      {
+        Assert.IsNotEmpty(code.Description, $"{reference.Control} {code.Code}: no description");
+        if (code.Group != ControlReference.NoGroup)
+          Assert.AreNotEqual("без группы", reference.GroupName(code.Group), $"{reference.Control} {code.Code}");
+      }
+    }
   }
 
   [TestMethod]
-  public void FanucCodes_ArgumentsAreOfKnownCodesAndValid()
+  public void Reference_Fanuc_KnowsTheManualGroupsAndArguments()
   {
-    foreach (string code in FanucCodes.CodesWithArguments)
-    {
-      Assert.IsNotNull(FanucCodes.Find(code), $"{code} has arguments but is not in the table");
-      var addresses = FanucCodes.ArgumentsOf(code).Select(a => a.Address).ToList();
-      Assert.AreEqual(addresses.Count, addresses.Distinct().Count(), $"{code}: an argument is listed twice");
-      Assert.IsTrue(addresses.All(CommandArgument.IsValidAddress), $"{code}: an address is not valid");
-    }
+    Assert.AreEqual(1, Fanuc.GroupOf("G01"));
+    Assert.AreEqual(9, Fanuc.GroupOf("G81"));
+    Assert.AreEqual(16, Fanuc.GroupOf("G68.2"));
+    Assert.AreEqual(ControlReference.NoGroup, Fanuc.GroupOf("M3"));
+    Assert.AreEqual("Цикл сверления", Fanuc.Find("g81")!.Description);
 
     // G4: seconds X and U, milliseconds P
-    CollectionAssert.AreEqual(new[] { "X", "U", "P" }, FanucCodes.ArgumentsOf("G04").Select(a => a.Address).ToArray());
-    Assert.AreEqual(ArgumentUnit.Milliseconds, FanucCodes.ArgumentsOf("G4")[2].Unit);
-  }
-
-  [TestMethod]
-  public void FanucCodes_EveryGroupHasAName()
-  {
-    foreach (FanucCode code in FanucCodes.All.Where(c => c.Group != FanucCodes.NoGroup))
-      Assert.AreNotEqual("без группы", FanucCodes.GroupName(code.Group), code.Code);
+    CollectionAssert.AreEqual(new[] { "X", "U", "P" }, Fanuc.ArgumentsOf("G04").Select(a => a.Address).ToArray());
+    Assert.AreEqual(ArgumentUnit.Milliseconds, Fanuc.ArgumentsOf("G4")[2].Unit);
+    Assert.AreEqual(ArgumentUnit.Number, Fanuc.ArgumentsOf("G81")[0].Unit);
   }
 
   /// <summary>The macro runner keeps its own modal groups; the reference the editor shows must say the same.</summary>
   [TestMethod]
-  public void FanucCodes_GroupsAgreeWithTheMacroRunner()
+  public void Reference_Fanuc_GroupsAgreeWithTheMacroRunner()
   {
-    foreach (FanucCode code in FanucCodes.All.Where(c => c.Group > 0))
-      Assert.AreEqual(code.Group, Fanuc.Macro.MacroModalGroups.Of(code.Code), code.Code);
-    foreach (var (code, group) in Fanuc.Macro.MacroModalGroups.All)
-      Assert.AreEqual(group, FanucCodes.GroupOf(code), code);
+    foreach (ReferenceCode code in Fanuc.All.Where(c => c.Group > 0))
+      Assert.AreEqual(code.Group, InterpreterConfig.Fanuc.Macro.MacroModalGroups.Of(code.Code), code.Code);
+    foreach (var (code, group) in InterpreterConfig.Fanuc.Macro.MacroModalGroups.All)
+      Assert.AreEqual(group, Fanuc.GroupOf(code), code);
+  }
+
+  [TestMethod]
+  public void Reference_IsChosenByCncSystem()
+  {
+    var references = ControlReference.LoadFolder(ReferencesFolder, []);
+    Assert.AreEqual("Fanuc", ControlReference.ForSystem(references, "Fanuc (mill)")?.Control);
+    Assert.AreEqual("Sinumerik", ControlReference.ForSystem(references, "SINUMERIK 840D sl")?.Control);
+    Assert.IsNull(ControlReference.ForSystem(references, "Heidenhain TNC 640"));
+    Assert.IsNull(ControlReference.ForSystem(references, null));
+  }
+
+  [TestMethod]
+  [DataRow("<Reference FormatVersion=\"1\"/>", "строка 1: нет Control")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"2\"/>", "версия формата 2 новее")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"G1\" Group=\"1\"/></Reference>", "G1: группа «1» не описана")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"G1\"/><Code Name=\"G01\"/></Reference>", "код G1 описан дважды")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"#1\"/></Reference>", "«#1» — не код")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"G4\"><Argument Address=\"N\"/></Code></Reference>", "G4: «N» не может быть аргументом")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"G4\"><Argument Address=\"P\" Unit=\"Minutes\"/></Code></Reference>", "неизвестная единица «Minutes»")]
+  public void Reference_ABrokenFileIsRejectedWithItsLine(string xml, string message)
+  {
+    string folder = Path.Combine(Path.GetTempPath(), "reference-test-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(folder);
+    try
+    {
+      string path = Path.Combine(folder, "Bad.xml");
+      File.WriteAllText(path, xml);
+      var error = Assert.ThrowsExactly<FormatException>(() => ControlReference.Load(path));
+      Assert.Contains(message, error.Message);
+      Assert.StartsWith("Bad.xml", error.Message);
+
+      var errors = new List<string>();
+      Assert.IsEmpty(ControlReference.LoadFolder(folder, errors));
+      Assert.HasCount(1, errors);
+    }
+    finally
+    {
+      Directory.Delete(folder, recursive: true);
+    }
   }
 
   [TestMethod]
@@ -221,7 +268,7 @@ public sealed class ReferenceAndCatalogTests
       Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
 
     var missing = InterpreterCatalogLoader.Load(BuiltSnci).Commands
-      .Where(c => c.Kind != CommandKind.Address && FanucCodes.Find(c.Code) == null)
+      .Where(c => c.Kind != CommandKind.Address && Fanuc.Find(c.Code) == null)
       .Select(c => c.Code)
       .ToList();
 
