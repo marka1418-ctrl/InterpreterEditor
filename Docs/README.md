@@ -407,7 +407,7 @@ public partial class NCInterpreter
       из `Programs\O9020.nc`, два шага по X10 из `M98 P1001 L2`); `Tests\Macro\call_code.nc` (сначала в редакторе
       G100 → «Вызов программы» O9020: 4 отверстия от 15°); `Tests\Macro\alarm.nc` (останов после X10, ошибка
       «TOOL NOT MEASURED»). `NewInterpreter\Programs\O9020.nc` и `Programs\subprog\O9073…O9089.nc` (программы циклов
-      G73…G89 в оформлении Fanuc: плоскость из `#4002`, начальный уровень из `#5001…#5003`, подача `F[#9]`) —
+      G73…G89 в оформлении Fanuc: только в G17, в другой плоскости — тревога `#3000`, начальный уровень из `#5001…#5003`, подача `F[#9]`) —
       тестовые, перед передачей заказчику удалить. P (выдержка) у циклов берётся из `#16` — задать P переменную #16.
 - [x] Свои переменные адресов и вызов как цикл (`Variable`, `Required`, `Modal`, `Call="Cycle"`): формат, модуль,
       интерпретатор, редактор, тесты (`Cycle_*`, `ConfiguredCode_GivesTheValuesToTheVariablesOfTheSettings`).

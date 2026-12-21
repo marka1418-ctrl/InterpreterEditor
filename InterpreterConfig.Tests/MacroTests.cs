@@ -395,6 +395,14 @@ public sealed class MacroTests
   }
 
   [TestMethod]
+  public void Cycle_OutsideG17_IsAnAlarm()
+  {
+    var e = Assert.Throws<MacroException>(() =>
+      RunWith("G18 G0 X0. Y0. Z50.\nG81 X10. Z-5. R2. F100.\nM30\n", CyclePrograms(), DrillCycle()));
+    StringAssert.Contains(e.Text, "CYCLE ONLY IN G17");
+  }
+
+  [TestMethod]
   public void Cycle_EndsAtG00ToG03_AndABlockWithoutAPointOnlyRemembers()
   {
     var blocks = RunWith("G0 X0. Y0. Z50.\nG81 Z-5. R2. F100.\nX10.\nG1 X30.\nM30\n", CyclePrograms(), DrillCycle());
