@@ -10,10 +10,15 @@ namespace STNCInterpreter
   /// the NC blocks with the values of the variables. The programs of the machine are read from the folder
   /// <c>Programs</c> next to the DLL, as the control punches them. A program without any of that is read by the kernel
   /// as before.
+  /// <para>
+  /// The kernel still reads the NC program line by line: every line is taken here, and the blocks the runner gives for it
+  /// (<see cref="MacroLineFeed"/>, with the blocks of the programs it calls) are run at that line by
+  /// <c>Kernel.DoSubprogram</c>. So the simulation shows the line being executed and the messages stand at their lines.
+  /// </para>
   /// </summary>
   public partial class NCInterpreter
   {
-    private enum MacroState { NotChecked, Off, Starting, Running, Done }
+    private enum MacroState { NotChecked, Off, Lines, Starting, Running, Done }
 
     /// <summary>
     /// Commands this interpreter reads by itself, without a register: the macro calls the macro runner executes. Read by
@@ -35,7 +40,14 @@ namespace STNCInterpreter
 
     private MacroState _macroState;
     private MacroRunner _macroRunner;
+    /// <summary>The blocks of the runner shared out by the lines of the NC program.</summary>
+    private MacroLineFeed _macroFeed;
+    /// <summary>The blocks of the line being executed.</summary>
     private MacroBlockReader _macroReader;
+    /// <summary>The blocks of the lines read and not run yet, in their order (the kernel may read a line ahead).</summary>
+    private readonly Queue<MacroBlockReader> _pendingReaders = new();
+    /// <summary>The blocks of the line read last.</summary>
+    private MacroBlockReader _lastReader;
     private MacroLibrary _machinePrograms;
     private int _reportedMacroWarnings;
     /// <summary>An alarm stopped the program: nothing more is read to the end of the calculation.</summary>
@@ -47,7 +59,10 @@ namespace STNCInterpreter
         return;
       _macroState = MacroState.NotChecked;
       _macroRunner = null;
+      _macroFeed = null;
       _macroReader = null;
+      _pendingReaders.Clear();
+      _lastReader = null;
       _reportedMacroWarnings = 0;
     }
 
@@ -74,11 +89,14 @@ namespace STNCInterpreter
           _macroState = MacroState.Off;
           if (StartMacroRunner(currentLine ?? ""))
           {
-            processedChars = currentLine.Length;
-            handled = true;
-            Commands.Add(MacroStartCommand);
-            _macroState = MacroState.Starting;
+            _macroState = MacroState.Lines;
+            ExecuteMainLine(currentLine, ref processedChars, ref handled);
           }
+          break;
+
+        case MacroState.Lines:
+        case MacroState.Starting: // a line read ahead, before the blocks of the line before it are run
+          ExecuteMainLine(currentLine, ref processedChars, ref handled);
           break;
 
         case MacroState.Running:
@@ -97,7 +115,8 @@ namespace STNCInterpreter
           if (signal > 0)
             Commands.Add(signal);
           else
-            _macroState = MacroState.Done;
+            _macroState = _pendingReaders.Count > 0 ? MacroState.Starting
+              : _macroFeed?.Ended == false ? MacroState.Lines : MacroState.Done;
           break;
 
         case MacroState.Done:
@@ -108,12 +127,40 @@ namespace STNCInterpreter
       }
     }
 
+    /// <summary>
+    /// A line of the NC program as the kernel reads it: taken whole; the blocks the runner gives for it are run at it.
+    /// </summary>
+    private void ExecuteMainLine(string currentLine, ref int processedChars, ref bool handled)
+    {
+      processedChars = currentLine?.Length ?? 0;
+      handled = true;
+      if (_macroFeed == null || _macroFeed.Ended)
+      {
+        if (_pendingReaders.Count == 0)
+          _macroState = MacroState.Done;
+        return;
+      }
+
+      // the blocks of the line before are computed first: they are not the blocks of this one
+      _lastReader?.Drain();
+      MacroLineBlocks blocks = _macroFeed.Line(currentLine);
+      ReportMacroWarnings();
+      if (blocks == null)
+        return; // a jump over this line, an assignment, a label, a line of the number of the program
+      _lastReader = new MacroBlockReader(blocks, () => _macroRunner.ProgramEnded);
+      _pendingReaders.Enqueue(_lastReader);
+      Commands.Add(MacroStartCommand);
+      _macroState = MacroState.Starting;
+    }
+
     /// <summary>Executes a queued command of the macro runner; <c>false</c> for another command.</summary>
     private bool ExecuteMacroCommand(nint command)
     {
       switch (command)
       {
         case MacroStartCommand:
+          if (!_pendingReaders.TryDequeue(out _macroReader))
+            return true;
           _macroState = MacroState.Running;
           Kernel.DoSubprogram(_macroReader, 1);
           return true;
@@ -168,10 +215,9 @@ namespace STNCInterpreter
 
       _machinePrograms ??= LoadMachinePrograms();
       var words = _configuration?.Settings.Select(s => s.Code).Where(CommandCode.IsWord).ToList() ?? [];
-      _macroRunner = new MacroRunner(nc, _machinePrograms, callCodes) { CommandWords = words };
+      _macroRunner = new MacroRunner(nc, _machinePrograms, callCodes) { CommandWords = words, MarkLines = true };
       int start = StartLineOf(original.First, currentLine);
-      MacroRunner runner = _macroRunner;
-      _macroReader = new MacroBlockReader(runner.Run(start).GetEnumerator(), () => runner.ProgramEnded);
+      _macroFeed = new MacroLineFeed(_macroRunner, original.First, start);
       Log($"Macro: the NC program is executed by the macro runner from line {start + 1}; " +
           $"{_machinePrograms.Programs.Count} program(s) of the machine, {callCodes.Count} code(s) call a program.", TNCMessageType.nmtInfo);
       return true;
@@ -205,18 +251,7 @@ namespace STNCInterpreter
     }
 
     /// <summary>A line without comments and spaces, in upper case, to compare lines.</summary>
-    private static string LineKey(string line)
-    {
-      var key = new System.Text.StringBuilder();
-      bool comment = false;
-      foreach (char c in line ?? "")
-      {
-        if (c == '(') comment = true;
-        else if (c == ')') comment = false;
-        else if (!comment && !char.IsWhiteSpace(c)) key.Append(char.ToUpperInvariant(c));
-      }
-      return key.ToString();
-    }
+    private static string LineKey(string line) => MacroLineFeed.Key(line);
 
     private MacroLibrary LoadMachinePrograms()
     {
@@ -271,9 +306,9 @@ namespace STNCInterpreter
   }
 
   /// <summary>
-  /// The blocks of the macro runner as a program text for <see cref="INCT_Kernel2.DoSubprogram"/>. A block is computed
-  /// when the kernel asks for it. The last line is <see cref="EndLine"/>; an alarm and a stop with a message are lines
-  /// the interpreter turns into commands.
+  /// The blocks of one line of the NC program as a program text for <see cref="INCT_Kernel2.DoSubprogram"/>. A block is
+  /// computed when the kernel asks for it. The last line is <see cref="EndLine"/>; an alarm and a stop with a message are
+  /// lines the interpreter turns into commands.
   /// </summary>
   [ComVisible(true)]
   [ClassInterface(ClassInterfaceType.None)]
@@ -286,21 +321,21 @@ namespace STNCInterpreter
     /// <summary>Whether a line is a signal line of the reader, not a block of the program.</summary>
     public static bool IsSignal(string line) => line?.Trim() is EndLine or AlarmLine or MessageLine;
 
-    private readonly IEnumerator<MacroBlock> _blocks;
+    private readonly MacroLineBlocks _blocks;
     private readonly Func<bool> _programEnded;
     private readonly Queue<string> _lines = new();
     private bool _finished;
 
-    /// <param name="blocks">The blocks of the macro runner.</param>
+    /// <param name="blocks">The blocks of the line.</param>
     /// <param name="programEnded">Whether the program ended with M30/M2: the kernel stops there by itself.</param>
-    internal MacroBlockReader(IEnumerator<MacroBlock> blocks, Func<bool> programEnded)
+    internal MacroBlockReader(MacroLineBlocks blocks, Func<bool> programEnded)
     {
       _blocks = blocks;
       _programEnded = programEnded;
     }
 
     /// <summary>The alarm the program stopped with, or <c>null</c>.</summary>
-    public string Alarm { get; private set; }
+    public string Alarm => _blocks.Alarm;
 
     /// <summary>The message of the last stop with a message.</summary>
     public string Message { get; private set; }
@@ -317,46 +352,41 @@ namespace STNCInterpreter
       return _lines.Count > 0 ? _lines.Dequeue() : "";
     }
 
-    private void Fill()
+    /// <summary>Computes the rest of the blocks now: the blocks of the next line are computed after them.</summary>
+    internal void Drain()
     {
-      if (_lines.Count > 0 || _finished)
-        return;
-      try
-      {
-        if (!_blocks.MoveNext())
-        {
-          _finished = true;
-          // after M30 the kernel stops by itself; a line after it would be read ahead and left to the next calculation
-          if (!_programEnded())
-            _lines.Enqueue(EndLine);
-          return;
-        }
-        MacroBlock block = _blocks.Current;
-        if (block.Kind == MacroBlockKind.MessageStop)
-        {
-          Message = block.Text;
-          _lines.Enqueue(MessageLine);
-        }
-        else
-          _lines.Enqueue(block.Text);
-      }
-      catch (MacroException ex)
-      {
-        Stop(ex.Text);
-      }
-      catch (Exception ex)
-      {
-        // an exception must not reach the kernel: it would discard the whole toolpath of the operation
-        Stop("ошибка интерпретатора: " + ex.Message);
-      }
+      while (!_finished)
+        Read();
     }
 
-    private void Stop(string alarm)
+    private void Fill()
     {
-      Alarm = alarm;
-      _finished = true;
-      _lines.Enqueue(AlarmLine);
-      _lines.Enqueue(EndLine);
+      if (_lines.Count == 0 && !_finished)
+        Read();
+    }
+
+    private void Read()
+    {
+      if (_blocks.Next() is not { } block)
+      {
+        _finished = true;
+        if (_blocks.Alarm != null)
+        {
+          _lines.Enqueue(AlarmLine);
+          _lines.Enqueue(EndLine);
+        }
+        // after M30 the kernel stops by itself; a line after it would be read ahead and left to the next calculation
+        else if (!_programEnded())
+          _lines.Enqueue(EndLine);
+        return;
+      }
+      if (block.Kind == MacroBlockKind.MessageStop)
+      {
+        Message = block.Text;
+        _lines.Enqueue(MessageLine);
+      }
+      else
+        _lines.Enqueue(block.Text);
     }
   }
 }

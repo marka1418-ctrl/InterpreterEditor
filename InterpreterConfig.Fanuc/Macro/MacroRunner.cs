@@ -11,6 +11,11 @@ public enum MacroBlockKind
   Nc,
   /// <summary><c>#3006</c>: the control stops and shows a message; <see cref="MacroBlock.Text"/> is the message.</summary>
   MessageStop,
+  /// <summary>
+  /// With <see cref="MacroRunner.MarkLines"/>: the line of the main program executed next, before its blocks;
+  /// <see cref="MacroBlock.Line"/> is its index in <see cref="MacroProgram.Lines"/>, the text is empty.
+  /// </summary>
+  Line,
 }
 
 /// <summary>A block the macro program gives the kernel, with the program and the line it comes from.</summary>
@@ -93,6 +98,13 @@ public sealed class MacroRunner : IMacroVariables
   }
 
   private readonly HashSet<string> _words = new(StringComparer.Ordinal);
+
+  /// <summary>
+  /// Marks every line of the main program before it is executed (<see cref="MacroBlockKind.Line"/>), also a line
+  /// executed again by a jump back; the lines of called programs are not marked. The interpreter gives the kernel the
+  /// blocks of each line of the NC program at that line, so that the simulation shows the line being executed.
+  /// </summary>
+  public bool MarkLines { get; init; }
 
   /// <summary>Executed blocks after which the program is taken for an endless loop.</summary>
   public int MaxBlocks { get; init; } = 1_000_000;
@@ -178,6 +190,8 @@ public sealed class MacroRunner : IMacroVariables
       }
 
       int index = frame.Line++;
+      if (MarkLines && _frames.Count == 1)
+        yield return new MacroBlock("", frame.Program.Name, index, MacroBlockKind.Line);
       if (++executed > MaxBlocks)
         throw Alarm(frame, index, $"выполнено больше {MaxBlocks} кадров — похоже на бесконечный цикл.");
 
