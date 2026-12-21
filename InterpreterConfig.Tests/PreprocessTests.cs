@@ -45,6 +45,38 @@ public sealed class PreprocessTests
   public void Replace_TurnsUaoIntoTheCoordinateSystem(string line, string expected) =>
     Assert.AreEqual(expected, Preprocess(Uao, line));
 
+  /// <summary>The rules of the interpreter's own file: (UAO,n) and (UTO,n,…).</summary>
+  private static string InterpreterRules()
+  {
+    string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "NewInterpreter", "Logic", "Preprocess.logic"));
+    if (!File.Exists(path))
+      Assert.Inconclusive($"No {path}");
+    return File.ReadAllText(path);
+  }
+
+  [TestMethod]
+  [DataRow("(UTO,1,X0,Y0,Z36.2)", "G52 X0 Y0 Z36.2")]
+  [DataRow("(UTO,1,X100.,Y-50.)", "G52 X100. Y-50.")]
+  [DataRow("(UTO,2,Z10.)", "G52 Z10.")]
+  [DataRow("(UAO,1) (UTO,1,X10,Y20,Z0)", "G54 G52 X10 Y20 Z0")]
+  [DataRow("(UTO,1,X10)", "(UTO,1,X10)")] // a form without a rule stays as it is
+  public void InterpreterRules_TurnUtoIntoG52(string line, string expected) =>
+    Assert.AreEqual(expected, Preprocess(InterpreterRules(), line));
+
+  [TestMethod]
+  public void InterpreterRules_UtoTestProgramHasNoUtoLeft()
+  {
+    CommandLogic logic = CommandLogic.Parse(InterpreterRules());
+    string nc = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Tests", "Fanuc", "uto.nc"));
+    var lines = nc.Split('\n').Select(l => logic.Preprocess(l.TrimEnd('\r'), new Messages())).ToList();
+
+    CollectionAssert.Contains(lines, "G52 X100. Y50. Z0");
+    CollectionAssert.Contains(lines, "G52 X100. Y0");
+    CollectionAssert.Contains(lines, "G52 Z10.");
+    CollectionAssert.Contains(lines, "G52 X0 Y0 Z0");
+    Assert.IsFalse(lines.Any(l => l.StartsWith("(UTO,", StringComparison.Ordinal)));
+  }
+
   [TestMethod]
   public void Replace_AsWrittenKeepsTheNumberAsItIs() =>
     Assert.AreEqual("G1 X10. Y-2.5", Preprocess("""Replace "GV_X={A}", "X{A}" """ + "\r\n" + """Replace "GV_Y={B}", "Y{B}" """, "G1 GV_X=10. GV_Y=-2.5"));
