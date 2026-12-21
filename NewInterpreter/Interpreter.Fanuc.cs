@@ -372,8 +372,8 @@ namespace STNCInterpreter
       var axes = ReferenceAxes();
       if (axes.Count == 0)
       {
-        // G28 W0 and the like: not executed, without a message (another reading is set up in the editor)
-        Log("Fanuc: G28 without X Y Z A B C - not executed.", TNCMessageType.nmtInfo);
+        // G28 W0 and the like: the block is not executed, the program goes on (another reading is set up in the editor)
+        WarnOnce("G28 axes", "G28 без осей X Y Z A B C (например, G28 W0.): возврат не выполнен, программа продолжается.");
         return;
       }
 
