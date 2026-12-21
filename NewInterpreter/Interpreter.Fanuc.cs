@@ -372,7 +372,8 @@ namespace STNCInterpreter
       var axes = ReferenceAxes();
       if (axes.Count == 0)
       {
-        WarnOnce("G28 axes", "G28 без осей: перемещения нет. Пишите оси, которые возвращаются, например G91 G28 Z0.");
+        // G28 W0 and the like: not executed, without a message (another reading is set up in the editor)
+        Log("Fanuc: G28 without X Y Z A B C - not executed.", TNCMessageType.nmtInfo);
         return;
       }
 
