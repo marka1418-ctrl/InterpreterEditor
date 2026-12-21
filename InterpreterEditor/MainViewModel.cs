@@ -638,7 +638,7 @@ public sealed class MainViewModel : ObservableObject
 
     AddNode(list, CommandKind.M, "Команды M");
     AddNode(list, CommandKind.Address, "Адреса");
-    AddNode(list, CommandKind.Word, "Слова");
+    AddGroupedNode(list, CommandKind.Word, "Слова");
     AddGroupedNode(list, CommandKind.Cycle, "Циклы");
     if (custom.Count > 0)
       Tree.Add(new TreeNode($"Свои команды ({custom.Count})", custom));

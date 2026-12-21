@@ -16,8 +16,14 @@ public sealed record ReferenceArgument(string Address, string Description, Argum
 /// <param name="Arguments">The arguments it is written with, in priority order.</param>
 public sealed record ReferenceCode(string Code, int Group, string Description, IReadOnlyList<ReferenceArgument> Arguments)
 {
+  /// <summary>
+  /// What the entry is when the reference says it: <see cref="CommandKind.Cycle"/>, <see cref="CommandKind.Address"/>
+  /// or <see cref="CommandKind.Word"/>; <c>null</c> for a code (G, M), whose kind is its letter.
+  /// </summary>
+  public CommandKind? Kind { get; init; }
+
   /// <summary>Whether it is a cycle called by name with parameters by position (<c>CYCLE81(10, 0, 2, -15)</c>).</summary>
-  public bool IsCycle { get; init; }
+  public bool IsCycle => Kind == CommandKind.Cycle;
 
   /// <summary>The parameters of a cycle in their order in the call; empty for a code.</summary>
   public IReadOnlyList<ReferenceParameter> Parameters { get; init; } = [];
@@ -43,11 +49,16 @@ public sealed record ReferenceParameter(string Name, string Description);
 ///   &lt;Cycle Name="CYCLE81" Group="101" Description="Сверление, центрование"&gt;
 ///     &lt;Parameter Name="RTP" Description="плоскость отвода"/&gt;
 ///   &lt;/Cycle&gt;
+///   &lt;Address Name="IX" Description="X в приращениях"/&gt;
+///   &lt;Word Name="TOOL CALL" Group="22" Description="Вызов инструмента"/&gt;
 /// &lt;/Reference&gt;
 /// </code>
 /// A code without <c>Group</c> has no modal group (an M code); <c>Unit</c> is <c>Number</c> when not given. A cycle
-/// is called by its name with parameters in brackets; its parameters are listed in the order of the call. An editor
-/// older than <c>Cycle</c> leaves the element out.
+/// is called by its name with parameters in brackets; its parameters are listed in the order of the call.
+/// <c>Address</c> names an address of letters written with a value (an axis <c>IX</c>, <c>CR=</c>); <c>Word</c> names a
+/// command word, also with spaces or a sign (<c>TRANS</c>, <c>TOOL CALL</c>, <c>DR+</c>). They tell the editor where a
+/// register of the interpreter belongs. An editor older than <c>Cycle</c>, <c>Address</c> or <c>Word</c> leaves the
+/// element out.
 /// </remarks>
 public sealed class ControlReference
 {
@@ -91,7 +102,7 @@ public sealed class ControlReference
   public IReadOnlyCollection<ReferenceCode> All => _codes.Values;
 
   /// <summary>Returns a code of the reference, or <c>null</c>.</summary>
-  public ReferenceCode? Find(string code) => _codes.GetValueOrDefault(CommandCode.Normalize(code));
+  public ReferenceCode? Find(string code) => _codes.GetValueOrDefault(NormalizeWord(code));
 
   /// <summary>Returns the modal group of a code, or <see cref="NoGroup"/>.</summary>
   public int GroupOf(string code) => Find(code)?.Group ?? NoGroup;
@@ -196,10 +207,31 @@ public sealed class ControlReference
 
       var cycle = new ReferenceCode(name, group, ((string?)element.Attribute("Description") ?? "").Trim(), [])
       {
-        IsCycle = true,
+        Kind = CommandKind.Cycle,
         Parameters = parameters,
       };
       if (!codes.TryAdd(name, cycle))
+        throw Error(file, element, $"{name} описан дважды.");
+    }
+
+    foreach (XElement element in root.Elements().Where(e => e.Name == "Address" || e.Name == "Word"))
+    {
+      bool isAddress = element.Name == "Address";
+      string name = NormalizeWord((string?)element.Attribute("Name") ?? "");
+      if (isAddress ? !IsAddressName(name) : !IsWordName(name))
+        throw Error(file, element, isAddress
+          ? $"«{name}» — не адрес: латинские буквы (IX, CR)."
+          : $"«{name}» — не слово: латинские буквы и цифры, слова через пробел, в конце можно + или − (TOOL CALL, DR+).");
+
+      int group = NoGroup;
+      if (element.Attribute("Group") is { } groupAttribute && (!int.TryParse(groupAttribute.Value, out group) || !groups.ContainsKey(group)))
+        throw Error(file, element, $"{name}: группа «{groupAttribute.Value}» не описана элементом Group.");
+
+      var entry = new ReferenceCode(name, group, ((string?)element.Attribute("Description") ?? "").Trim(), [])
+      {
+        Kind = isAddress ? CommandKind.Address : CommandKind.Word,
+      };
+      if (!codes.TryAdd(name, entry))
         throw Error(file, element, $"{name} описан дважды.");
     }
 
@@ -253,6 +285,29 @@ public sealed class ControlReference
     while (letters < name.Length && name[letters] is >= 'A' and <= 'Z')
       letters++;
     return letters >= 2 && name[letters..].All(char.IsAsciiDigit); // one letter and a number is a code (G81), not a cycle
+  }
+
+  /// <summary>
+  /// The name of a word as the interpreter names its register: upper case, one space between parts, normalized as a
+  /// code (<c>tool  call</c> gives <c>TOOL CALL</c>).
+  /// </summary>
+  public static string NormalizeWord(string name) =>
+    CommandCode.Normalize(string.Join(' ', name.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+
+  /// <summary>Whether a normalized name can be an address: Latin letters only (<c>IX</c>, <c>CR</c>, <c>X</c>).</summary>
+  public static bool IsAddressName(string name) => name.Length > 0 && name.All(c => c is >= 'A' and <= 'Z');
+
+  /// <summary>
+  /// Whether a normalized name can be a word: parts of Latin letters and digits, the first starting with a letter,
+  /// separated by one space, with an optional sign at the end (<c>TRANS</c>, <c>TOOL CALL</c>, <c>R0</c>, <c>DR+</c>).
+  /// </summary>
+  public static bool IsWordName(string name)
+  {
+    if (name.Length == 0 || name[0] is not (>= 'A' and <= 'Z'))
+      return false;
+    string body = name[^1] is '+' or '-' ? name[..^1] : name;
+    return body.Length > 0
+           && body.Split(' ').All(part => part.Length > 0 && part.All(c => c is >= 'A' and <= 'Z' || char.IsAsciiDigit(c)));
   }
 
   private static FormatException Error(string file, XElement element, string message) =>

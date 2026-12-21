@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Heidenhain TNC 620 / 640, milling, by the user manuals (Klartext and DIN/ISO programming).
      M functions are common to Klartext and DIN/ISO; G codes are those of DIN/ISO programming.
-     Klartext blocks (L, C, CC, TOOL CALL, CYCL DEF …) are not listed: format 1 holds only G/M codes and single words.
+     Klartext words (L, CC, TOOL CALL, CYCL DEF …) are elements Word, addresses of several letters (IX, PA) elements Address.
+     C (circle) is not listed: the letter C is the C axis.
      The manual has no numbered modal groups: the groups here are by subject, for the command tree. -->
-<Reference Control="Heidenhain" Description="Heidenhain TNC 620 / 640, фрезерные: M-функции и G-коды DIN/ISO" FormatVersion="1">
+<Reference Control="Heidenhain" Description="Heidenhain TNC 620 / 640, фрезерные: M-функции, слова Klartext, G-коды DIN/ISO" FormatVersion="1">
   <Group Number="1" Name="Перемещения в декартовых координатах" />
   <Group Number="2" Name="Перемещения в полярных координатах" />
   <Group Number="3" Name="Плоскость обработки" />
@@ -17,6 +18,12 @@
   <Group Number="11" Name="Шаблоны точек" />
   <Group Number="12" Name="Пересчёт координат" />
   <Group Number="13" Name="Специальные функции, вызовы, метки" />
+  <Group Number="20" Name="Klartext: перемещения" />
+  <Group Number="21" Name="Klartext: подвод и отвод" />
+  <Group Number="22" Name="Klartext: коррекция на радиус" />
+  <Group Number="23" Name="Klartext: инструмент, циклы, подпрограммы" />
+  <Group Number="24" Name="Klartext: наклон плоскости обработки" />
+  <Group Number="25" Name="Klartext: программа и заготовка" />
   <Code Name="G0" Group="1" Description="Прямая на ускоренном ходу" />
   <Code Name="G1" Group="1" Description="Прямая с подачей" />
   <Code Name="G2" Group="1" Description="Окружность по часовой стрелке" />
@@ -179,4 +186,74 @@
   <Code Name="M143" Description="Удаление разворота плоскости (базового поворота)" />
   <Code Name="M148" Description="Автоматический отвод инструмента при останове" />
   <Code Name="M149" Description="Отмена M148" />
+  <!-- Klartext words: commands, also with spaces (TOOL CALL) or a sign (DR+). -->
+  <Word Name="L" Group="20" Description="Прямая" />
+  <Word Name="LP" Group="20" Description="Прямая в полярных координатах" />
+  <Word Name="CC" Group="20" Description="Центр окружности (полюс)" />
+  <Word Name="CR" Group="20" Description="Окружность с заданным радиусом" />
+  <Word Name="CT" Group="20" Description="Окружность с касательным примыканием" />
+  <Word Name="CP" Group="20" Description="Окружность в полярных координатах" />
+  <Word Name="CTP" Group="20" Description="Окружность с касательным примыканием в полярных координатах" />
+  <Word Name="RND" Group="20" Description="Скругление угла" />
+  <Word Name="CHF" Group="20" Description="Фаска" />
+  <Word Name="DR+" Group="20" Description="Направление окружности — против часовой стрелки" />
+  <Word Name="DR-" Group="20" Description="Направление окружности — по часовой стрелке" />
+  <Word Name="FMAX" Group="20" Description="Ускоренный ход" />
+  <Word Name="FAUTO" Group="20" Description="Подача из кадра TOOL CALL" />
+  <Word Name="APPR LT" Group="21" Description="Подвод по прямой по касательной" />
+  <Word Name="APPR LN" Group="21" Description="Подвод по прямой перпендикулярно контуру" />
+  <Word Name="APPR CT" Group="21" Description="Подвод по окружности по касательной" />
+  <Word Name="APPR LCT" Group="21" Description="Подвод по окружности по касательной с прямой" />
+  <Word Name="DEP LT" Group="21" Description="Отвод по прямой по касательной" />
+  <Word Name="DEP LN" Group="21" Description="Отвод по прямой перпендикулярно контуру" />
+  <Word Name="DEP CT" Group="21" Description="Отвод по окружности по касательной" />
+  <Word Name="DEP LCT" Group="21" Description="Отвод по окружности по касательной с прямой" />
+  <Word Name="R0" Group="22" Description="Без коррекции на радиус" />
+  <Word Name="RL" Group="22" Description="Коррекция на радиус слева от контура" />
+  <Word Name="RR" Group="22" Description="Коррекция на радиус справа от контура" />
+  <Word Name="R+" Group="22" Description="Удлинение пути при перемещении параллельно оси" />
+  <Word Name="R-" Group="22" Description="Укорочение пути при перемещении параллельно оси" />
+  <Word Name="TOOL CALL" Group="23" Description="Вызов инструмента" />
+  <Word Name="TOOL DEF" Group="23" Description="Предварительный выбор инструмента" />
+  <Word Name="CYCL DEF" Group="23" Description="Определение цикла" />
+  <Word Name="CYCL CALL" Group="23" Description="Вызов цикла" />
+  <Word Name="CYCL CALL PAT" Group="23" Description="Вызов цикла по таблице точек" />
+  <Word Name="CYCL CALL POS" Group="23" Description="Вызов цикла в заданной позиции" />
+  <Word Name="LBL" Group="23" Description="Метка: начало или конец подпрограммы" />
+  <Word Name="CALL LBL" Group="23" Description="Вызов подпрограммы по метке" />
+  <Word Name="CALL PGM" Group="23" Description="Вызов программы" />
+  <Word Name="STOP" Group="23" Description="Останов программы" />
+  <Word Name="PLANE SPATIAL" Group="24" Description="Наклон плоскости пространственными углами" />
+  <Word Name="PLANE PROJECTED" Group="24" Description="Наклон плоскости проекционными углами" />
+  <Word Name="PLANE EULER" Group="24" Description="Наклон плоскости углами Эйлера" />
+  <Word Name="PLANE VECTOR" Group="24" Description="Наклон плоскости векторами" />
+  <Word Name="PLANE POINTS" Group="24" Description="Наклон плоскости по трём точкам" />
+  <Word Name="PLANE RELATIV" Group="24" Description="Наклон плоскости на относительный угол" />
+  <Word Name="PLANE AXIAL" Group="24" Description="Наклон плоскости углами осей" />
+  <Word Name="PLANE RESET" Group="24" Description="Отмена наклона плоскости" />
+  <Word Name="MOVE" Group="24" Description="Повернуть оси с компенсирующим перемещением" />
+  <Word Name="TURN" Group="24" Description="Повернуть оси без компенсирующего перемещения" />
+  <Word Name="STAY" Group="24" Description="Оси не поворачивать (поворот только в расчёте)" />
+  <Word Name="SEQ" Group="24" Description="Выбор решения поворота (SEQ+ или SEQ−)" />
+  <Word Name="BEGIN PGM" Group="25" Description="Начало программы" />
+  <Word Name="END PGM" Group="25" Description="Конец программы" />
+  <Word Name="BLK FORM" Group="25" Description="Определение заготовки" />
+  <Word Name="MM" Group="25" Description="Единицы программы — миллиметры" />
+  <Word Name="INCH" Group="25" Description="Единицы программы — дюймы" />
+  <!-- Klartext addresses of several letters, written with a value: incremental and polar coordinates, angles. -->
+  <Address Name="IX" Description="X в приращениях" />
+  <Address Name="IY" Description="Y в приращениях" />
+  <Address Name="IZ" Description="Z в приращениях" />
+  <Address Name="IA" Description="A в приращениях" />
+  <Address Name="IB" Description="B в приращениях" />
+  <Address Name="IC" Description="C в приращениях" />
+  <Address Name="PR" Description="Полярный радиус" />
+  <Address Name="PA" Description="Полярный угол" />
+  <Address Name="IPR" Description="Полярный радиус в приращениях" />
+  <Address Name="IPA" Description="Полярный угол в приращениях" />
+  <Address Name="SPA" Description="Пространственный угол A (PLANE SPATIAL)" />
+  <Address Name="SPB" Description="Пространственный угол B (PLANE SPATIAL)" />
+  <Address Name="SPC" Description="Пространственный угол C (PLANE SPATIAL)" />
+  <Address Name="DL" Description="Дельта длины инструмента (TOOL CALL)" />
+  <Address Name="DR" Description="Дельта радиуса инструмента (TOOL CALL)" />
 </Reference>

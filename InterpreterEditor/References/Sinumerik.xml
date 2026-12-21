@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- G and M codes of Sinumerik 840D sl / 828D / One, milling, by the programming manual (Fundamentals).
      Cycles (CYCLE81 …) are elements Cycle with parameters in the order of the call.
-     Words of the language (TRANS, ROT …) are not listed yet. -->
+     Words (TRANS, ROT …) are elements Word, addresses of letters (CR=, AP=) elements Address. -->
 <Reference Control="Sinumerik" Description="Sinumerik 840D sl / 828D / One, фрезерные, по руководству программирования" FormatVersion="1">
   <Group Number="1" Name="1 — модальные перемещения (интерполяция)" />
   <Group Number="2" Name="2 — немодальные перемещения, пауза" />
@@ -257,7 +257,6 @@
   <Cycle Name="CYCLE70" Group="101" Description="Фрезерование резьбы" />
   <Cycle Name="CYCLE90" Group="101" Description="Фрезерование резьбы (прежняя версия цикла)" />
   <Cycle Name="POCKET4" Group="104" Description="Фрезерование круглого кармана" />
-  <Cycle Name="MCALL" Group="101" Description="Модальный вызов цикла (MCALL без имени — отмена)" />
   <Cycle Name="HOLES1" Group="102" Description="Ряд отверстий">
     <Parameter Name="SPCA" Description="опорная точка на прямой, первая ось (абсолютно)" />
     <Parameter Name="SPCO" Description="опорная точка на прямой, вторая ось (абсолютно)" />
@@ -294,4 +293,23 @@
     <Parameter Name="_TOL" Description="допуск осей" />
     <Parameter Name="_TOLM" Description="режим обработки: черновая, получистовая, чистовая, отмена" />
   </Cycle>
+  <!-- Words: commands of letters, written alone or with axes (TRANS X10 Y20). -->
+  <Word Name="TRANS" Group="3" Description="Программируемое смещение нуля, абсолютное" />
+  <Word Name="ATRANS" Group="3" Description="Программируемое смещение нуля, аддитивное" />
+  <Word Name="ROT" Group="3" Description="Программируемый поворот, абсолютный" />
+  <Word Name="AROT" Group="3" Description="Программируемый поворот, аддитивный" />
+  <Word Name="SCALE" Group="3" Description="Программируемое масштабирование, абсолютное" />
+  <Word Name="ASCALE" Group="3" Description="Программируемое масштабирование, аддитивное" />
+  <Word Name="MIRROR" Group="3" Description="Программируемое зеркальное отражение, абсолютное" />
+  <Word Name="AMIRROR" Group="3" Description="Программируемое зеркальное отражение, аддитивное" />
+  <Word Name="SUPA" Group="9" Description="Подавление всех смещений нуля в кадре" />
+  <Word Name="TRAORI" Description="Включение 5-осевой трансформации (сохранение точки инструмента)" />
+  <Word Name="TRAFOOF" Description="Выключение трансформации" />
+  <Word Name="MCALL" Description="Модальный вызов цикла (MCALL без имени — отмена)" />
+  <!-- Addresses of letters, written with a value (CR=10). -->
+  <Address Name="CR" Description="Радиус окружности (CR=)" />
+  <Address Name="AR" Description="Угол раствора дуги (AR=)" />
+  <Address Name="AP" Description="Полярный угол (AP=)" />
+  <Address Name="RP" Description="Полярный радиус (RP=)" />
+  <Address Name="TURN" Description="Число дополнительных витков винтовой интерполяции (TURN=)" />
 </Reference>

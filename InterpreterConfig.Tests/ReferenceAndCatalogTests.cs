@@ -74,6 +74,33 @@ public sealed class ReferenceAndCatalogTests
   }
 
   [TestMethod]
+  public void Reference_SaysWhatIsAnAddressAndWhatIsAWord()
+  {
+    ControlReference heidenhain = ControlReference.Load(Path.Combine(ReferencesFolder, "Heidenhain.xml"));
+    Assert.AreEqual(CommandKind.Address, heidenhain.Find("IX")!.Kind);
+    Assert.AreEqual(CommandKind.Word, heidenhain.Find("tool  call")!.Kind);
+    Assert.AreEqual(CommandKind.Word, heidenhain.Find("DR+")!.Kind);
+    Assert.AreEqual(CommandKind.Word, heidenhain.Find("L")!.Kind);
+    Assert.IsNull(heidenhain.Find("G1")!.Kind, "a G code is what its letter says");
+
+    ControlReference sinumerik = ControlReference.Load(Path.Combine(ReferencesFolder, "Sinumerik.xml"));
+    Assert.AreEqual(CommandKind.Word, sinumerik.Find("ATRANS")!.Kind);
+    Assert.AreEqual(CommandKind.Address, sinumerik.Find("CR")!.Kind);
+  }
+
+  [TestMethod]
+  [DataRow("TOOL CALL", true)]
+  [DataRow("CYCL CALL PAT", true)]
+  [DataRow("DR+", true)]
+  [DataRow("R0", true)]
+  [DataRow("TRANS", true)]
+  [DataRow("+R", false)]
+  [DataRow("TOOL  CALL", false)]
+  [DataRow("1L", false)]
+  [DataRow("A=B", false)]
+  public void Reference_WordNames(string name, bool valid) => Assert.AreEqual(valid, ControlReference.IsWordName(name));
+
+  [TestMethod]
   [DataRow("CYCLE81", true)]
   [DataRow("CYCLE800", true)]
   [DataRow("MCALL", true)]
@@ -124,6 +151,10 @@ public sealed class ReferenceAndCatalogTests
   [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Cycle Name=\"G81\"/></Reference>", "«G81» — не имя цикла")]
   [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Cycle Name=\"CYCLE81\"><Parameter Name=\"RTP\"/><Parameter Name=\"rtp\"/></Cycle></Reference>", "CYCLE81: параметр rtp описан дважды")]
   [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"MCALL\"/><Cycle Name=\"MCALL\"/></Reference>", "MCALL описан дважды")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Address Name=\"I1\"/></Reference>", "«I1» — не адрес")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Word Name=\"A=B\"/></Reference>", "«A=B» — не слово")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Address Name=\"CR\"/><Word Name=\"CR\"/></Reference>", "CR описан дважды")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Word Name=\"TRANS\" Group=\"3\"/></Reference>", "TRANS: группа «3» не описана")]
   public void Reference_ABrokenFileIsRejectedWithItsLine(string xml, string message)
   {
     string folder = Path.Combine(Path.GetTempPath(), "reference-test-" + Guid.NewGuid().ToString("N"));

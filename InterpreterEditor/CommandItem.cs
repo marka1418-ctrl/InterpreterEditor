@@ -84,8 +84,12 @@ public sealed class CommandItem : ObservableObject
     _changed = changed;
     _logicFile = setting is { Mode: ExecutionMode.Logic } ? setting.LogicFile : CommandSetting.DefaultLogicFile(code);
     _reference = context.Reference.Find(code);
-    Kind = command?.Kind ?? KindOf(code, _reference);
-    Group = Kind is CommandKind.G or CommandKind.Cycle ? context.Reference.GroupOf(code) : ControlReference.NoGroup;
+    // the reference knows whether a register of letters is an address (IX) or a word (TOOL CALL, L); a G or M code
+    // stays what its letter says
+    Kind = _reference?.Kind is { } referenceKind && (command == null || command.Kind is CommandKind.Address or CommandKind.Word)
+      ? referenceKind
+      : command?.Kind ?? KindOf(code, _reference);
+    Group = Kind is CommandKind.G or CommandKind.Cycle or CommandKind.Word ? context.Reference.GroupOf(code) : ControlReference.NoGroup;
     IsCustom = command == null && _reference == null && !context.Parsed.ContainsKey(code);
     if (setting != null)
     {
@@ -318,7 +322,7 @@ public sealed class CommandItem : ObservableObject
   public string HandlerText => IsMacroCommand ? "макрообработка" : IsParsed ? "разбор в TransLine" : Command == null ? "—" : Command.Handler.Length > 0 ? Command.Handler : "нет (команда читается без действия)";
 
   /// <summary>Group in the reference.</summary>
-  public string GroupText => Kind is CommandKind.G or CommandKind.Cycle && Group != ControlReference.NoGroup ? _context.Reference.GroupName(Group) : "—";
+  public string GroupText => Kind is CommandKind.G or CommandKind.Cycle or CommandKind.Word && Group != ControlReference.NoGroup ? _context.Reference.GroupName(Group) : "—";
 
   /// <summary>Text of the "standard" choice.</summary>
   public string StandardText => IsMacroCommand
