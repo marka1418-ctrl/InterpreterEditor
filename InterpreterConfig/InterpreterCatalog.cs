@@ -9,6 +9,8 @@ public enum CommandKind
   M,
   /// <summary>Address read on its own: axis, feed, spindle speed, tool.</summary>
   Address,
+  /// <summary>A cycle called by name with parameters by position (<c>CYCLE81(10, 0, 2, -15)</c>).</summary>
+  Cycle,
 }
 
 /// <summary>An argument of a command.</summary>
@@ -59,6 +61,12 @@ public sealed class InterpreterCatalog
 
   /// <summary>Methods a command can call (<see cref="ExecutionMode.CallMethod"/>): name and description.</summary>
   public required IReadOnlyList<CommandParameter> Methods { get; init; }
+
+  /// <summary>
+  /// Commands the interpreter reads by itself in <c>TransLine</c>, without a register (<c>CYCLE81(…)</c> of
+  /// Sinumerik, <c>G65</c> of a macro runner): name and description, from its static <c>ParsedCommands</c> list.
+  /// </summary>
+  public IReadOnlyList<CommandParameter> ParsedCommands { get; init; } = [];
 
   /// <summary>Problems found while reading: an argument register that does not exist, a code read twice.</summary>
   public required IReadOnlyList<string> Warnings { get; init; }

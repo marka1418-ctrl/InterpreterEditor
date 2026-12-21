@@ -61,6 +61,38 @@ public sealed class ReferenceAndCatalogTests
   }
 
   [TestMethod]
+  public void Reference_Sinumerik_HasCyclesWithParametersInTheOrderOfTheCall()
+  {
+    ControlReference sinumerik = ControlReference.Load(Path.Combine(ReferencesFolder, "Sinumerik.xml"));
+    ReferenceCode cycle81 = sinumerik.Find("cycle81")!;
+    Assert.IsTrue(cycle81.IsCycle);
+    CollectionAssert.AreEqual(new[] { "RTP", "RFP", "SDIS", "DP", "DPR" }, cycle81.Parameters.Select(p => p.Name).ToArray());
+    Assert.AreEqual("VARI", sinumerik.Find("CYCLE83")!.Parameters[11].Name);
+    Assert.IsEmpty(sinumerik.ArgumentsOf("CYCLE81"), "a cycle has parameters by position, not arguments by address");
+    Assert.AreEqual("Циклы сверления и резьбы", sinumerik.GroupName(cycle81.Group));
+    Assert.IsFalse(sinumerik.Find("G1")!.IsCycle);
+  }
+
+  [TestMethod]
+  [DataRow("CYCLE81", true)]
+  [DataRow("CYCLE800", true)]
+  [DataRow("MCALL", true)]
+  [DataRow("G81", false)]
+  [DataRow("CYCLE8.1", false)]
+  [DataRow("81", false)]
+  public void Reference_CycleNames(string name, bool valid) => Assert.AreEqual(valid, ControlReference.IsCycleName(name));
+
+  [TestMethod]
+  public void Catalog_TheInterpreterListsTheCommandsItReadsByItself()
+  {
+    if (!File.Exists(BuiltSnci))
+      Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
+
+    CollectionAssert.AreEquivalent(new[] { "G65", "G66", "G67" },
+      InterpreterCatalogLoader.Load(BuiltSnci).ParsedCommands.Select(p => p.Address).ToArray());
+  }
+
+  [TestMethod]
   public void Reference_IsChosenByCncSystem()
   {
     var references = ControlReference.LoadFolder(ReferencesFolder, []);
@@ -79,6 +111,9 @@ public sealed class ReferenceAndCatalogTests
   [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"#1\"/></Reference>", "«#1» — не код")]
   [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"G4\"><Argument Address=\"N\"/></Code></Reference>", "G4: «N» не может быть аргументом")]
   [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"G4\"><Argument Address=\"P\" Unit=\"Minutes\"/></Code></Reference>", "неизвестная единица «Minutes»")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Cycle Name=\"G81\"/></Reference>", "«G81» — не имя цикла")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Cycle Name=\"CYCLE81\"><Parameter Name=\"RTP\"/><Parameter Name=\"rtp\"/></Cycle></Reference>", "CYCLE81: параметр rtp описан дважды")]
+  [DataRow("<Reference Control=\"X\" FormatVersion=\"1\"><Code Name=\"MCALL\"/><Cycle Name=\"MCALL\"/></Reference>", "MCALL описан дважды")]
   public void Reference_ABrokenFileIsRejectedWithItsLine(string xml, string message)
   {
     string folder = Path.Combine(Path.GetTempPath(), "reference-test-" + Guid.NewGuid().ToString("N"));

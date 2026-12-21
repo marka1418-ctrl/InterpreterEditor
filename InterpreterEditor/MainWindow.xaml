@@ -209,7 +209,26 @@
                              Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}" />
                   </Grid>
 
-                  <GroupBox Header="Аргументы">
+                  <GroupBox Header="Параметры цикла (по порядку в вызове)"
+                            Visibility="{Binding IsCycle, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                      <TextBlock Text="Справочник стойки не описывает параметры этого цикла." Foreground="Gray" Margin="0,0,0,4"
+                                 Visibility="{Binding HasCycleParameters, Converter={StaticResource InverseBoolToVisibility}}" />
+                      <DataGrid ItemsSource="{Binding CycleParameters}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" IsReadOnly="True"
+                                HeadersVisibility="Column" MaxHeight="320" GridLinesVisibility="Horizontal"
+                                Visibility="{Binding HasCycleParameters, Converter={StaticResource BoolToVisibility}}">
+                        <DataGrid.Columns>
+                          <DataGridTextColumn Header="№" Binding="{Binding Position}" Width="35" />
+                          <DataGridTextColumn Header="Параметр" Binding="{Binding Name}" Width="80" FontWeight="SemiBold" />
+                          <DataGridTextColumn Header="Значение" Binding="{Binding Description}" Width="*" />
+                        </DataGrid.Columns>
+                      </DataGrid>
+                      <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,6,0,0"
+                                 Text="Цикл вызывается по имени с параметрами в скобках, например CYCLE81(10, 0, 2, -15). Выполнение циклов в редакторе пока не настраивается: его задаёт сам интерпретатор." />
+                    </StackPanel>
+                  </GroupBox>
+                  <GroupBox Header="Аргументы" Visibility="{Binding CanConfigure, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
                       <TextBlock Text="Команда без аргументов." Foreground="Gray" Margin="0,0,0,4"
                                  Visibility="{Binding HasParameters, Converter={StaticResource InverseBoolToVisibility}}" />
@@ -291,7 +310,7 @@
                       <TextBlock x:Name="ArgumentProblem" Foreground="#D03030" TextWrapping="Wrap" />
                     </StackPanel>
                   </GroupBox>
-                  <GroupBox Header="Выполнение">
+                  <GroupBox Header="Выполнение" Visibility="{Binding CanConfigure, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
                       <RadioButton Content="{Binding StandardText}" IsChecked="{Binding IsStandard}" Margin="0,3"
                                    Visibility="{Binding IsCustom, Converter={StaticResource InverseBoolToVisibility}}" />

@@ -34,7 +34,16 @@ public sealed class EditorContext
 
   /// <summary>The reference of the control: descriptions, groups and arguments of codes, and the codes the interpreter does not read.</summary>
   public ControlReference Reference { get; set; } = ControlReference.Empty;
+
+  /// <summary>
+  /// The commands the interpreter reads by itself in <c>TransLine</c> (its <c>ParsedCommands</c> list), by name, with
+  /// their descriptions.
+  /// </summary>
+  public IReadOnlyDictionary<string, string> Parsed { get; set; } = new Dictionary<string, string>();
 }
+
+/// <summary>A parameter of a cycle in the card: its place in the call, its name and what it means.</summary>
+public sealed record CycleParameterRow(int Position, string Name, string Description);
 
 /// <summary>
 /// A command of the list: the command of the base interpreter or a code of the reference it does not read, and its setting.
@@ -75,9 +84,9 @@ public sealed class CommandItem : ObservableObject
     _changed = changed;
     _logicFile = setting is { Mode: ExecutionMode.Logic } ? setting.LogicFile : CommandSetting.DefaultLogicFile(code);
     _reference = context.Reference.Find(code);
-    Kind = command?.Kind ?? (code[0] switch { 'G' => CommandKind.G, 'M' => CommandKind.M, _ => CommandKind.Address });
-    Group = Kind == CommandKind.G ? context.Reference.GroupOf(code) : ControlReference.NoGroup;
-    IsCustom = command == null && _reference == null;
+    Kind = command?.Kind ?? KindOf(code, _reference);
+    Group = Kind is CommandKind.G or CommandKind.Cycle ? context.Reference.GroupOf(code) : ControlReference.NoGroup;
+    IsCustom = command == null && _reference == null && !context.Parsed.ContainsKey(code);
     if (setting != null)
     {
       _mode = setting.Mode;
@@ -138,8 +147,44 @@ public sealed class CommandItem : ObservableObject
     foreach (CommandParameter parameter in interpreter.Where(p => stored.All(a => a.Address != p.Address)))
       yield return new ArgumentItem(parameter.Address, parameter.Description, ArgumentUnit.Number, ArgumentSource.Interpreter, Changed);
   }
+  /// <summary>
+  /// The kind of a command no register reads: a cycle of the reference, or a name of letters and a number that is
+  /// not G or M (<c>CYCLE81</c>); otherwise by its first letter.
+  /// </summary>
+  private static CommandKind KindOf(string code, ReferenceCode? reference)
+  {
+    if (reference is { IsCycle: true })
+      return CommandKind.Cycle;
+    return code[0] switch
+    {
+      'G' when code.Length > 1 && char.IsAsciiDigit(code[1]) => CommandKind.G,
+      'M' when code.Length > 1 && char.IsAsciiDigit(code[1]) => CommandKind.M,
+      _ when ControlReference.IsCycleName(code) && char.IsAsciiDigit(code[^1]) => CommandKind.Cycle,
+      _ => CommandKind.Address,
+    };
+  }
+
   /// <summary>Normalized name.</summary>
   public string Code { get; }
+
+  /// <summary>Whether it is a cycle called by name with parameters by position.</summary>
+  public bool IsCycle => Kind == CommandKind.Cycle;
+
+  /// <summary>Whether the execution can be set: not yet for a cycle, no interpreter takes a setting for one.</summary>
+  public bool CanConfigure => !IsCycle;
+
+  /// <summary>The parameters of a cycle from the reference, in the order of the call.</summary>
+  public IReadOnlyList<CycleParameterRow> CycleParameters =>
+    (_reference?.Parameters ?? []).Select((p, i) => new CycleParameterRow(i + 1, p.Name, p.Description)).ToList();
+
+  /// <summary>Whether the reference describes the parameters of the cycle.</summary>
+  public bool HasCycleParameters => _reference is { Parameters.Count: > 0 };
+
+  /// <summary>
+  /// A command the interpreter reads by itself in <c>TransLine</c> (its <c>ParsedCommands</c> list): read, although
+  /// no register has it.
+  /// </summary>
+  public bool IsParsed => Command == null && _context.Parsed.ContainsKey(Code);
 
   /// <summary>Kind of the command.</summary>
   public CommandKind Kind { get; }
@@ -212,12 +257,15 @@ public sealed class CommandItem : ObservableObject
     Changed();
   }
 
-  /// <summary>A code the macro runner of the interpreter executes (G65, G66, G67): read, although no register has it.</summary>
-  public bool IsMacroCommand => Command == null && InterpreterConfig.Fanuc.Macro.MacroRunner.OwnCodes.Contains(Code);
+  /// <summary>
+  /// A code the Fanuc macro runner of the interpreter executes (G65, G66, G67): the interpreter lists it in
+  /// <c>ParsedCommands</c>, and it is a code of the macro runner.
+  /// </summary>
+  public bool IsMacroCommand => IsParsed && InterpreterConfig.Fanuc.Macro.MacroRunner.OwnCodes.Contains(Code);
 
   /// <summary>Whether the command is read by the base interpreter and whether it was changed.</summary>
   public CommandState State =>
-    IsMacroCommand ? (_mode != ExecutionMode.Standard || ArgumentsChanged ? CommandState.Changed : CommandState.Standard)
+    IsMacroCommand || IsParsed ? (_mode != ExecutionMode.Standard || ArgumentsChanged ? CommandState.Changed : CommandState.Standard)
     : Command == null ? CommandState.NotInInterpreter
     : _mode != ExecutionMode.Standard || ArgumentsChanged ? CommandState.Changed
     : CommandState.Standard;
@@ -236,6 +284,8 @@ public sealed class CommandItem : ObservableObject
   {
     _ when IsCustom => "Своя команда",
     (CommandState.Standard, _) when IsMacroCommand => "Выполняется макрообработкой интерпретатора",
+    (CommandState.Standard, _) when IsParsed => "Интерпретатор разбирает команду сам",
+    (CommandState.NotInInterpreter, _) when IsCycle => "Интерпретатор не объявил этот цикл (нет в ParsedCommands)",
     (CommandState.NotInInterpreter, ExecutionMode.Standard) => "Интерпретатор не читает эту команду",
     (CommandState.NotInInterpreter, _) => "Команда добавляется настройкой",
     (CommandState.Changed, _) => "Изменено",
@@ -243,7 +293,10 @@ public sealed class CommandItem : ObservableObject
   };
 
   /// <summary>Description of the code: from the reference, otherwise the comment of the register.</summary>
-  public string Description => _reference?.Description ?? Command?.Comment ?? _customDescription;
+  public string Description =>
+    _reference?.Description
+    ?? Command?.Comment
+    ?? (_context.Parsed.TryGetValue(Code, out string? parsed) && parsed.Length > 0 ? parsed : _customDescription);
 
   /// <summary>Title of the command in the list.</summary>
   public string Title => Description.Length > 0 ? $"{Code}    {Description}" : Code;
@@ -251,6 +304,10 @@ public sealed class CommandItem : ObservableObject
   /// <summary>Description of the register of the base interpreter.</summary>
   public string RegisterText => IsMacroCommand
     ? "нет — команду выполняет макрообработка интерпретатора (вызов макропрограммы)"
+    : IsParsed
+    ? "нет — интерпретатор разбирает команду сам (TransLine), она объявлена в его списке ParsedCommands"
+    : Command == null && IsCycle
+    ? "нет — интерпретатор не объявил этот цикл в списке ParsedCommands"
     : Command == null
     ? IsCustom || _mode != ExecutionMode.Standard
       ? "создаётся настройкой — интерпретатор начнёт читать команду после сохранения"
@@ -258,14 +315,16 @@ public sealed class CommandItem : ObservableObject
     : $"{Command.Register} — {Command.Comment}{(Command.Modal ? " (модальный)" : "")}";
 
   /// <summary>Handler of the base interpreter.</summary>
-  public string HandlerText => IsMacroCommand ? "макрообработка" : Command == null ? "—" : Command.Handler.Length > 0 ? Command.Handler : "нет (команда читается без действия)";
+  public string HandlerText => IsMacroCommand ? "макрообработка" : IsParsed ? "разбор в TransLine" : Command == null ? "—" : Command.Handler.Length > 0 ? Command.Handler : "нет (команда читается без действия)";
 
   /// <summary>Group in the reference.</summary>
-  public string GroupText => Kind == CommandKind.G && Group != ControlReference.NoGroup ? _context.Reference.GroupName(Group) : "—";
+  public string GroupText => Kind is CommandKind.G or CommandKind.Cycle && Group != ControlReference.NoGroup ? _context.Reference.GroupName(Group) : "—";
 
   /// <summary>Text of the "standard" choice.</summary>
   public string StandardText => IsMacroCommand
     ? "Как в интерпретаторе (макрообработка)"
+    : IsParsed
+    ? "Как в интерпретаторе (разбирает сам)"
     : Command == null
     ? "Не добавлять — интерпретатор эту команду не читает"
     : $"Как в интерпретаторе ({HandlerText})";

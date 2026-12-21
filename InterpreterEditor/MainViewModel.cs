@@ -205,6 +205,9 @@ public sealed class MainViewModel : ObservableObject
     _references = ControlReference.LoadFolder(ReferencesFolder, warnings);
     _cncSystem = CncSystemOf(snciPath);
     _context.Reference = ChooseReference(snciPath);
+    _context.Parsed = catalog.ParsedCommands
+      .GroupBy(p => p.Address, StringComparer.Ordinal)
+      .ToDictionary(g => g.Key, g => g.First().Description, StringComparer.Ordinal);
     var byCode = catalog.Commands.ToDictionary(c => c.Code, StringComparer.Ordinal);
     _context.Commands = byCode;
     AliasTargets = catalog.Commands
@@ -215,6 +218,7 @@ public sealed class MainViewModel : ObservableObject
     OnPropertyChanged(nameof(AliasTargets));
     var codes = byCode.Keys
       .Concat(_context.Reference.All.Select(c => c.Code))
+      .Concat(_context.Parsed.Keys)
       .Concat(configuration.Settings.Select(s => s.Code))
       .Distinct(StringComparer.Ordinal);
     _items = codes
@@ -243,10 +247,10 @@ public sealed class MainViewModel : ObservableObject
     BuildTree();
     Selected = null;
 
-    int inInterpreter = _items.Count(i => i.Command != null);
+    int inInterpreter = _items.Count(i => i.Command != null || i.IsParsed);
     string reference = _context.Reference.IsEmpty
       ? "справочник стойки не выбран"
-      : $"кодов справочника {_context.Reference.Control}, которых он не читает: {_items.Count - inInterpreter}";
+      : $"кодов справочника {_context.Reference.Control}, которых он не читает: {_items.Count(i => i.State == CommandState.NotInInterpreter && !i.IsCustom)}";
     Status = $"Интерпретатор: {inInterpreter} команд; {reference}; " +
              $"изменено: {configuration.Settings.Count()}; программ станка: {_context.Programs.Programs.Count}; " +
              $"сборка: {builtSnci}{(warnings.Count > 0 ? $"; предупреждений: {warnings.Count} (Вид → Предупреждения)" : "")}";
@@ -612,9 +616,9 @@ public sealed class MainViewModel : ObservableObject
   {
     IEnumerable<CommandItem> visible = _items.Where(i => i.Matches(_search.Trim()) && _filter.Value switch
     {
-      SourceFilter.Interpreter => i.Command != null,
+      SourceFilter.Interpreter => i.Command != null || i.IsParsed || i.IsMacroCommand,
       SourceFilter.Changed => i.Mode != ExecutionMode.Standard || i.ArgumentsChanged,
-      SourceFilter.NotInInterpreter => i.Command == null && !i.IsMacroCommand,
+      SourceFilter.NotInInterpreter => i.Command == null && !i.IsMacroCommand && !i.IsParsed,
       _ => true,
     });
 
@@ -634,8 +638,28 @@ public sealed class MainViewModel : ObservableObject
 
     AddNode(list, CommandKind.M, "Команды M");
     AddNode(list, CommandKind.Address, "Адреса");
+    AddGroupedNode(list, CommandKind.Cycle, "Циклы");
     if (custom.Count > 0)
       Tree.Add(new TreeNode($"Свои команды ({custom.Count})", custom));
+  }
+
+  /// <summary>A node of a kind with sub-nodes by the groups of the reference, when its commands have groups.</summary>
+  private void AddGroupedNode(List<CommandItem> list, CommandKind kind, string title)
+  {
+    var items = list.Where(i => i.Kind == kind).ToList();
+    if (items.Count == 0)
+      return;
+    if (items.All(i => i.Group == ControlReference.NoGroup))
+    {
+      Tree.Add(new TreeNode($"{title} ({items.Count})", items));
+      return;
+    }
+
+    var groups = items
+      .GroupBy(i => i.Group)
+      .OrderBy(g => g.Key == ControlReference.NoGroup ? int.MaxValue : g.Key)
+      .Select(g => new TreeNode($"{(g.Key == ControlReference.NoGroup ? "Другие" : _context.Reference.GroupName(g.Key))} ({g.Count()})", g));
+    Tree.Add(new TreeNode($"{title} ({items.Count})", groups));
   }
 
   private void AddNode(List<CommandItem> list, CommandKind kind, string title)

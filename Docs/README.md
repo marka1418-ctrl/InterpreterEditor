@@ -201,7 +201,7 @@ end
 | Файл | Стойка |
 |---|---|
 | `Fanuc.xml` | Fanuc, фрезерные (Series 0i/30i): G и M коды, группы, аргументы |
-| `Sinumerik.xml` | Sinumerik 840D sl / 828D / One, фрезерные: G и M коды, группы, основные аргументы |
+| `Sinumerik.xml` | Sinumerik 840D sl / 828D / One, фрезерные: G и M коды, группы, основные аргументы; циклы CYCLE81…89, CYCLE840, CYCLE70/90, POCKET4, HOLES1/2, CYCLE800, CYCLE832, MCALL |
 | `Heidenhain.xml` | Heidenhain TNC 620 / 640, фрезерные: M-функции и G-коды DIN/ISO; группы тематические (модальных групп в руководстве нет). Кадры Klartext (`L`, `CC`, `TOOL CALL`, `CYCL DEF`) в формат версии 1 не записываются |
 
 **Какой справочник показывается.** Тот, чьё имя стойки (`Control`) есть в `CNCSystem` файла `.snci`:
@@ -234,8 +234,22 @@ Fanuc свои (`InterpreterConfig.Fanuc\Macro\MacroModalGroups.cs`); тест �
   (секунды без точки — тысячные).
 - Испорченный файл редактор пропускает и пишет причину со строкой в **Вид → Предупреждения**.
 
-Новую стойку добавляют новым файлом, без пересборки редактора. Слова языка Sinumerik (`TRANS`, `CYCLE81` …) в
-справочник пока не входят: редактор их как команды стойки не показывает (их разбирает сам интерпретатор).
+**Циклы** (`CYCLE81(10, 0, 2, -15)` у Sinumerik) — элементы `Cycle` с параметрами по порядку в вызове:
+
+```xml
+<Cycle Name="CYCLE81" Group="101" Description="Сверление, центрование">
+  <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+  <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+</Cycle>
+```
+
+Имя цикла — не меньше двух латинских букв и необязательный номер (`CYCLE81`, `CYCLE800`, `MCALL`); буква с номером —
+это код (`G81`), а не цикл. Элемент `Cycle` появился без смены версии формата: редактор, который его не знает, просто
+его пропускает. Циклы показываются в дереве в ветке «Циклы», с таблицей параметров в карточке. Выполнение циклов в
+редакторе пока не настраивается — его задаёт сам интерпретатор.
+
+Новую стойку добавляют новым файлом, без пересборки редактора. Слова языка Sinumerik (`TRANS`, `ROT` …) и кадры
+Klartext Heidenhain в справочник пока не входят.
 
 Эталонные УП (`1_Mill`, `1_Mill01`) используют только то, что в Mill есть: G0–G3, G17, G21, G40/41, G43/43.4/49,
 G53/53.1, G54/55, G68.2/69, G73/80/81, G90, G94, M1/3/5/6/8/9/30, адреса B C D F H I J K Q R S T X Y Z.
@@ -288,13 +302,32 @@ G53/53.1, G54/55, G68.2/69, G73/80/81, G90, G94, M1/3/5/6/8/9/30, адреса B
    - `public static IReadOnlyList<CommandRegisterInfo> CommandRegisters` — аргументы командных регистров
      (`Interpreter.Catalog.cs`);
    - `public static IReadOnlyList<CallableMethodInfo> CallableMethods` — список «Действие» режима «Вызвать метод»
-     (`Interpreter.Configuration.cs`).
+     (`Interpreter.Configuration.cs`);
+   - `public static IReadOnlyList<ParsedCommandInfo> ParsedCommands` — команды, которые интерпретатор разбирает сам
+     в `TransLine`, без регистра: циклы Sinumerik `CYCLE81` …, вызовы макросов Fanuc `G65`/`G66`/`G67`
+     (`Interpreter.Macro.cs`). Элемент — `Name` (как пишется в УП) и `Description`.
 
    Редактор находит их по именам свойств (`Register`, `Parameters`, `Address`, `Name`, `Description`), поэтому
    типы можно объявить в самом интерпретаторе.
 
-Команды, которые интерпретатор разбирает сам в `TransLine` (например, `CYCLE81(...)` у Sinumerik), редактор не
-видит: регистров у них нет.
+Команды, которые интерпретатор разбирает сам в `TransLine` (например, `CYCLE81(...)` у Sinumerik), редактор видит
+только через `ParsedCommands`: регистров у них нет. Объявленная команда показывается зелёной («интерпретатор
+разбирает команду сам»), цикл справочника, которого нет в списке, — серым. Пример для Sinumerik-интерпретатора
+со своим разбором циклов (`TryParseDrillingCycleFunction` и т. п.):
+
+```csharp
+public sealed record ParsedCommandInfo(string Name, string Description);
+
+public partial class NCInterpreter
+{
+  public static IReadOnlyList<ParsedCommandInfo> ParsedCommands { get; } =
+  [
+    new("CYCLE81", "Сверление"),
+    new("CYCLE83", "Глубокое сверление"),
+    // … каждый цикл, который разбирает TransLine
+  ];
+}
+```
 
 ### Что нужно, чтобы интерпретатор выполнял настройку
 

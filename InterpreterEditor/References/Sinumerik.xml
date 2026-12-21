@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- G and M codes of Sinumerik 840D sl / 828D / One, milling, by the programming manual (Fundamentals).
-     Words of the language (TRANS, ROT, CYCLE81 …) are not listed yet: the editor does not show them as codes. -->
+     Cycles (CYCLE81 …) are elements Cycle with parameters in the order of the call.
+     Words of the language (TRANS, ROT …) are not listed yet. -->
 <Reference Control="Sinumerik" Description="Sinumerik 840D sl / 828D / One, фрезерные, по руководству программирования" FormatVersion="1">
   <Group Number="1" Name="1 — модальные перемещения (интерполяция)" />
   <Group Number="2" Name="2 — немодальные перемещения, пауза" />
@@ -17,6 +18,10 @@
   <Group Number="15" Name="15 — вид подачи" />
   <Group Number="18" Name="18 — поведение на углах при коррекции на радиус" />
   <Group Number="47" Name="47 — режим внешнего языка ЧПУ" />
+  <Group Number="101" Name="Циклы сверления и резьбы" />
+  <Group Number="102" Name="Шаблоны отверстий" />
+  <Group Number="103" Name="Технологические циклы" />
+  <Group Number="104" Name="Циклы фрезерования" />
   <Code Name="G0" Group="1" Description="Ускоренное перемещение" />
   <Code Name="G1" Group="1" Description="Линейная интерполяция" />
   <Code Name="G2" Group="1" Description="Круговая интерполяция по часовой стрелке" />
@@ -144,4 +149,149 @@
   <Code Name="M44" Description="Ступень редуктора 4" />
   <Code Name="M45" Description="Ступень редуктора 5" />
   <Code Name="M70" Description="Переключение шпинделя в режим оси" />
+  <!-- Cycles: parameters in the order of the call, as in the 840D manual; newer versions add parameters at the end. -->
+  <Cycle Name="CYCLE81" Group="101" Description="Сверление, центрование">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+  </Cycle>
+  <Cycle Name="CYCLE82" Group="101" Description="Сверление с выдержкой на дне, зенкование">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="DTB" Description="выдержка на конечной глубине, с" />
+  </Cycle>
+  <Cycle Name="CYCLE83" Group="101" Description="Глубокое сверление">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="FDEP" Description="первая глубина сверления (абсолютно)" />
+    <Parameter Name="FDPR" Description="первая глубина от опорной плоскости (без знака)" />
+    <Parameter Name="DAM" Description="величина дегрессии (уменьшения шага)" />
+    <Parameter Name="DTB" Description="выдержка на глубине, с" />
+    <Parameter Name="DTS" Description="выдержка в начальной точке и при удалении стружки, с" />
+    <Parameter Name="FRF" Description="коэффициент подачи для первой глубины" />
+    <Parameter Name="VARI" Description="вид обработки: 0 — ломка стружки, 1 — удаление стружки" />
+  </Cycle>
+  <Cycle Name="CYCLE84" Group="101" Description="Нарезание резьбы метчиком без компенсирующего патрона">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="DTB" Description="выдержка на глубине резьбы, с" />
+    <Parameter Name="SDAC" Description="направление вращения после цикла (3, 4, 5)" />
+    <Parameter Name="MPIT" Description="шаг как размер резьбы (3 — M3 … 48 — M48)" />
+    <Parameter Name="PIT" Description="шаг резьбы значением" />
+    <Parameter Name="POSS" Description="положение шпинделя для ориентированного останова, град" />
+    <Parameter Name="SST" Description="частота вращения при нарезании" />
+    <Parameter Name="SST1" Description="частота вращения при отводе" />
+  </Cycle>
+  <Cycle Name="CYCLE840" Group="101" Description="Нарезание резьбы метчиком с компенсирующим патроном">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="DTB" Description="выдержка на глубине резьбы, с" />
+    <Parameter Name="SDR" Description="направление вращения при отводе" />
+    <Parameter Name="SDAC" Description="направление вращения после цикла" />
+    <Parameter Name="ENC" Description="нарезание с датчиком или без" />
+    <Parameter Name="MPIT" Description="шаг как размер резьбы" />
+    <Parameter Name="PIT" Description="шаг резьбы значением" />
+  </Cycle>
+  <Cycle Name="CYCLE85" Group="101" Description="Развёртывание (растачивание 1)">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="DTB" Description="выдержка на конечной глубине, с" />
+    <Parameter Name="FFR" Description="подача" />
+    <Parameter Name="RFF" Description="подача отвода" />
+  </Cycle>
+  <Cycle Name="CYCLE86" Group="101" Description="Растачивание с ориентированным остановом шпинделя (растачивание 2)">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="DTB" Description="выдержка на конечной глубине, с" />
+    <Parameter Name="SDIR" Description="направление вращения (3, 4)" />
+    <Parameter Name="RPA" Description="отвод по первой оси плоскости (в приращениях)" />
+    <Parameter Name="RPO" Description="отвод по второй оси плоскости (в приращениях)" />
+    <Parameter Name="RPAP" Description="отвод по оси инструмента (в приращениях)" />
+    <Parameter Name="POSS" Description="положение шпинделя для ориентированного останова, град" />
+  </Cycle>
+  <Cycle Name="CYCLE87" Group="101" Description="Растачивание с остановом шпинделя (растачивание 3)">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="SDIR" Description="направление вращения (3, 4)" />
+  </Cycle>
+  <Cycle Name="CYCLE88" Group="101" Description="Растачивание с остановом шпинделя и выдержкой (растачивание 4)">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="DTB" Description="выдержка на конечной глубине, с" />
+    <Parameter Name="SDIR" Description="направление вращения (3, 4)" />
+  </Cycle>
+  <Cycle Name="CYCLE89" Group="101" Description="Растачивание с выдержкой на дне (растачивание 5)">
+    <Parameter Name="RTP" Description="плоскость отвода (абсолютно)" />
+    <Parameter Name="RFP" Description="опорная плоскость (абсолютно)" />
+    <Parameter Name="SDIS" Description="безопасное расстояние (без знака)" />
+    <Parameter Name="DP" Description="конечная глубина (абсолютно)" />
+    <Parameter Name="DPR" Description="конечная глубина от опорной плоскости (без знака)" />
+    <Parameter Name="DTB" Description="выдержка на конечной глубине, с" />
+  </Cycle>
+  <Cycle Name="CYCLE70" Group="101" Description="Фрезерование резьбы" />
+  <Cycle Name="CYCLE90" Group="101" Description="Фрезерование резьбы (прежняя версия цикла)" />
+  <Cycle Name="POCKET4" Group="104" Description="Фрезерование круглого кармана" />
+  <Cycle Name="MCALL" Group="101" Description="Модальный вызов цикла (MCALL без имени — отмена)" />
+  <Cycle Name="HOLES1" Group="102" Description="Ряд отверстий">
+    <Parameter Name="SPCA" Description="опорная точка на прямой, первая ось (абсолютно)" />
+    <Parameter Name="SPCO" Description="опорная точка на прямой, вторая ось (абсолютно)" />
+    <Parameter Name="STA1" Description="угол прямой к первой оси" />
+    <Parameter Name="FDIS" Description="расстояние от опорной точки до первого отверстия" />
+    <Parameter Name="DBH" Description="расстояние между отверстиями" />
+    <Parameter Name="NUM" Description="число отверстий" />
+  </Cycle>
+  <Cycle Name="HOLES2" Group="102" Description="Отверстия по окружности">
+    <Parameter Name="CPA" Description="центр окружности, первая ось (абсолютно)" />
+    <Parameter Name="CPO" Description="центр окружности, вторая ось (абсолютно)" />
+    <Parameter Name="RAD" Description="радиус окружности" />
+    <Parameter Name="STA1" Description="начальный угол" />
+    <Parameter Name="INDA" Description="угол между отверстиями" />
+    <Parameter Name="NUM" Description="число отверстий" />
+  </Cycle>
+  <Cycle Name="CYCLE800" Group="103" Description="Поворот плоскости обработки">
+    <Parameter Name="_FR" Description="отвод перед поворотом" />
+    <Parameter Name="_TC" Description="имя поворотного блока" />
+    <Parameter Name="_ST" Description="поворот: новый или добавочный" />
+    <Parameter Name="_MODE" Description="способ поворота: по осям, проекционные или пространственные углы" />
+    <Parameter Name="_X0" Description="опорная точка поворота по X" />
+    <Parameter Name="_Y0" Description="опорная точка поворота по Y" />
+    <Parameter Name="_Z0" Description="опорная точка поворота по Z" />
+    <Parameter Name="_A" Description="первый угол поворота" />
+    <Parameter Name="_B" Description="второй угол поворота" />
+    <Parameter Name="_C" Description="третий угол поворота" />
+    <Parameter Name="_X1" Description="нулевая точка после поворота по X" />
+    <Parameter Name="_Y1" Description="нулевая точка после поворота по Y" />
+    <Parameter Name="_Z1" Description="нулевая точка после поворота по Z" />
+    <Parameter Name="_DIR" Description="направление поворота" />
+  </Cycle>
+  <Cycle Name="CYCLE832" Group="103" Description="Высокоскоростная обработка: допуск и режим">
+    <Parameter Name="_TOL" Description="допуск осей" />
+    <Parameter Name="_TOLM" Description="режим обработки: черновая, получистовая, чистовая, отмена" />
+  </Cycle>
 </Reference>

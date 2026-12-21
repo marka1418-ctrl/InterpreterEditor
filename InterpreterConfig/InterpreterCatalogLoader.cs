@@ -57,6 +57,7 @@ public static class InterpreterCatalogLoader
         Description = snci.Element("Description")?.Value ?? "",
         Commands = MakeCommands(byName.Values, parameters, warnings),
         Methods = ReadMethods(type),
+        ParsedCommands = ReadNamed(type, "ParsedCommands"),
         Warnings = warnings,
       };
     }
@@ -152,14 +153,22 @@ public static class InterpreterCatalogLoader
   }
 
   /// <summary>Reads the static <c>CallableMethods</c> list of the interpreter: items with Name and Description.</summary>
-  private static List<CommandParameter> ReadMethods(Type type)
+  private static List<CommandParameter> ReadMethods(Type type) => ReadNamed(type, "CallableMethods");
+
+  /// <summary>
+  /// Reads a static list of the interpreter whose items have <c>Name</c> and <c>Description</c>; empty when the
+  /// interpreter has no such list. <c>ParsedCommands</c> gives normalized names (<c>CYCLE81</c>).
+  /// </summary>
+  private static List<CommandParameter> ReadNamed(Type type, string property)
   {
-    if (type.GetProperty("CallableMethods", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is not IEnumerable list)
+    if (type.GetProperty(property, BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is not IEnumerable list)
       return [];
 
     return list.Cast<object>()
       .Select(m => new CommandParameter(
-        (string)m.GetType().GetProperty("Name")!.GetValue(m)!,
+        property == "ParsedCommands"
+          ? CommandCode.Normalize((string)m.GetType().GetProperty("Name")!.GetValue(m)!)
+          : (string)m.GetType().GetProperty("Name")!.GetValue(m)!,
         (string?)m.GetType().GetProperty("Description")?.GetValue(m) ?? ""))
       .ToList();
   }

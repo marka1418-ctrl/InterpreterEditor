@@ -14,7 +14,19 @@ public sealed record ReferenceArgument(string Address, string Description, Argum
 /// <param name="Group">Modal group of a G code, <see cref="ControlReference.NoGroup"/> for a code without one.</param>
 /// <param name="Description">What the code does.</param>
 /// <param name="Arguments">The arguments it is written with, in priority order.</param>
-public sealed record ReferenceCode(string Code, int Group, string Description, IReadOnlyList<ReferenceArgument> Arguments);
+public sealed record ReferenceCode(string Code, int Group, string Description, IReadOnlyList<ReferenceArgument> Arguments)
+{
+  /// <summary>Whether it is a cycle called by name with parameters by position (<c>CYCLE81(10, 0, 2, -15)</c>).</summary>
+  public bool IsCycle { get; init; }
+
+  /// <summary>The parameters of a cycle in their order in the call; empty for a code.</summary>
+  public IReadOnlyList<ReferenceParameter> Parameters { get; init; } = [];
+}
+
+/// <summary>A parameter of a cycle: its place in the call is its place in the list.</summary>
+/// <param name="Name">Name of the parameter in the manual (<c>RTP</c>).</param>
+/// <param name="Description">What it means.</param>
+public sealed record ReferenceParameter(string Name, string Description);
 
 /// <summary>
 /// The reference of a control the editor shows: its codes with groups, descriptions and arguments. Read from a file
@@ -28,9 +40,14 @@ public sealed record ReferenceCode(string Code, int Group, string Description, I
 ///   &lt;Code Name="G81" Group="9" Description="Цикл сверления"&gt;
 ///     &lt;Argument Address="P" Description="пауза на дне, мс" Unit="Milliseconds"/&gt;
 ///   &lt;/Code&gt;
+///   &lt;Cycle Name="CYCLE81" Group="101" Description="Сверление, центрование"&gt;
+///     &lt;Parameter Name="RTP" Description="плоскость отвода"/&gt;
+///   &lt;/Cycle&gt;
 /// &lt;/Reference&gt;
 /// </code>
-/// A code without <c>Group</c> has no modal group (an M code); <c>Unit</c> is <c>Number</c> when not given.
+/// A code without <c>Group</c> has no modal group (an M code); <c>Unit</c> is <c>Number</c> when not given. A cycle
+/// is called by its name with parameters in brackets; its parameters are listed in the order of the call. An editor
+/// older than <c>Cycle</c> leaves the element out.
 /// </remarks>
 public sealed class ControlReference
 {
@@ -156,6 +173,36 @@ public sealed class ControlReference
         throw Error(file, element, $"код {code} описан дважды.");
     }
 
+    foreach (XElement element in root.Elements("Cycle"))
+    {
+      string name = CommandCode.Normalize((string?)element.Attribute("Name") ?? "");
+      if (!IsCycleName(name))
+        throw Error(file, element, $"«{name}» — не имя цикла: латинские буквы и номер (CYCLE81).");
+
+      int group = NoGroup;
+      if (element.Attribute("Group") is { } groupAttribute && (!int.TryParse(groupAttribute.Value, out group) || !groups.ContainsKey(group)))
+        throw Error(file, element, $"{name}: группа «{groupAttribute.Value}» не описана элементом Group.");
+
+      var parameters = new List<ReferenceParameter>();
+      foreach (XElement parameter in element.Elements("Parameter"))
+      {
+        string parameterName = ((string?)parameter.Attribute("Name") ?? "").Trim();
+        if (parameterName.Length == 0)
+          throw Error(file, parameter, $"{name}: у параметра нет Name.");
+        if (parameters.Any(p => string.Equals(p.Name, parameterName, StringComparison.OrdinalIgnoreCase)))
+          throw Error(file, parameter, $"{name}: параметр {parameterName} описан дважды.");
+        parameters.Add(new ReferenceParameter(parameterName, ((string?)parameter.Attribute("Description") ?? "").Trim()));
+      }
+
+      var cycle = new ReferenceCode(name, group, ((string?)element.Attribute("Description") ?? "").Trim(), [])
+      {
+        IsCycle = true,
+        Parameters = parameters,
+      };
+      if (!codes.TryAdd(name, cycle))
+        throw Error(file, element, $"{name} описан дважды.");
+    }
+
     return new ControlReference(control, ((string?)root.Attribute("Description") ?? "").Trim(), path, codes, groups);
   }
 
@@ -198,6 +245,15 @@ public sealed class ControlReference
         .Where(r => cncSystem.Contains(r.Control, StringComparison.OrdinalIgnoreCase))
         .OrderByDescending(r => r.Control.Length)
         .FirstOrDefault();
+
+  /// <summary>Whether a normalized name can be a cycle: Latin letters and an optional number (<c>CYCLE81</c>, <c>MCALL</c>).</summary>
+  public static bool IsCycleName(string name)
+  {
+    int letters = 0;
+    while (letters < name.Length && name[letters] is >= 'A' and <= 'Z')
+      letters++;
+    return letters >= 2 && name[letters..].All(char.IsAsciiDigit); // one letter and a number is a code (G81), not a cycle
+  }
 
   private static FormatException Error(string file, XElement element, string message) =>
     new($"{file}, строка {((IXmlLineInfo)element).LineNumber}: {message}");

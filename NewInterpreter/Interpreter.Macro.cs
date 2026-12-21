@@ -15,6 +15,17 @@ namespace STNCInterpreter
   {
     private enum MacroState { NotChecked, Off, Starting, Running, Done }
 
+    /// <summary>
+    /// Commands this interpreter reads by itself, without a register: the macro calls the macro runner executes. Read by
+    /// the configuration editor, which shows them as read by the interpreter.
+    /// </summary>
+    public static IReadOnlyList<ParsedCommandInfo> ParsedCommands { get; } =
+    [
+      new("G65", "Вызов макропрограммы"),
+      new("G66", "Модальный вызов макропрограммы"),
+      new("G67", "Отмена модального вызова макропрограммы"),
+    ];
+
     /// <summary>Queued command: the kernel starts reading the blocks of the macro runner.</summary>
     private const nint MacroStartCommand = 1002;
     /// <summary>Queued command: an alarm of the control.</summary>

@@ -14,6 +14,14 @@ namespace STNCInterpreter
   /// <param name="Parameters">Arguments in the order of the control manual.</param>
   public sealed record CommandRegisterInfo(string Register, CommandParameterInfo[] Parameters);
 
+  /// <summary>
+  /// A command the interpreter reads by itself in <c>TransLine</c>, without a register (a cycle <c>CYCLE81(…)</c>, a
+  /// macro call <c>G65</c>): listed in <c>ParsedCommands</c> for the configuration editor.
+  /// </summary>
+  /// <param name="Name">Name as written in the program (<c>CYCLE81</c>, <c>G65</c>).</param>
+  /// <param name="Description">What it does.</param>
+  public sealed record ParsedCommandInfo(string Name, string Description);
+
   public partial class NCInterpreter
   {
     /// <summary>
