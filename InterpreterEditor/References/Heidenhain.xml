@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Heidenhain TNC 620 / 640, milling, by the user manuals (Klartext and DIN/ISO programming).
-     M functions are common to Klartext and DIN/ISO; G codes are those of DIN/ISO programming.
-     Klartext words (L, CC, TOOL CALL, CYCL DEF …) are elements Word, addresses of several letters (IX, PA) elements Address.
+<!-- Heidenhain TNC 620 / 640, milling, by the user manuals (conversational and DIN/ISO programming).
+     M functions are common to the conversational language and DIN/ISO; G codes are those of DIN/ISO programming.
+     Words of the conversational language (L, CC, TOOL CALL, CYCL DEF …) are elements Word, addresses of several letters (IX, PA) elements Address.
      C (circle) is not listed: the letter C is the C axis.
      The manual has no numbered modal groups: the groups here are by subject, for the command tree. -->
-<Reference Control="Heidenhain" Description="Heidenhain TNC 620 / 640, фрезерные: M-функции, слова Klartext, G-коды DIN/ISO" FormatVersion="1">
+<Reference Control="Heidenhain" Description="Heidenhain TNC 620 / 640, фрезерные: M-функции, слова диалогового языка, G-коды DIN/ISO" FormatVersion="1">
   <Group Number="1" Name="Перемещения в декартовых координатах" />
   <Group Number="2" Name="Перемещения в полярных координатах" />
   <Group Number="3" Name="Плоскость обработки" />
@@ -18,12 +18,12 @@
   <Group Number="11" Name="Шаблоны точек" />
   <Group Number="12" Name="Пересчёт координат" />
   <Group Number="13" Name="Специальные функции, вызовы, метки" />
-  <Group Number="20" Name="Klartext: перемещения" />
-  <Group Number="21" Name="Klartext: подвод и отвод" />
-  <Group Number="22" Name="Klartext: коррекция на радиус" />
-  <Group Number="23" Name="Klartext: инструмент, циклы, подпрограммы" />
-  <Group Number="24" Name="Klartext: наклон плоскости обработки" />
-  <Group Number="25" Name="Klartext: программа и заготовка" />
+  <Group Number="20" Name="Перемещения" />
+  <Group Number="21" Name="Подвод и отвод" />
+  <Group Number="22" Name="Коррекция на радиус (R0, RL, RR)" />
+  <Group Number="23" Name="Инструмент, циклы, подпрограммы" />
+  <Group Number="24" Name="Наклон плоскости обработки" />
+  <Group Number="25" Name="Программа и заготовка" />
   <Code Name="G0" Group="1" Description="Прямая на ускоренном ходу" />
   <Code Name="G1" Group="1" Description="Прямая с подачей" />
   <Code Name="G2" Group="1" Description="Окружность по часовой стрелке" />
@@ -186,7 +186,7 @@
   <Code Name="M143" Description="Удаление разворота плоскости (базового поворота)" />
   <Code Name="M148" Description="Автоматический отвод инструмента при останове" />
   <Code Name="M149" Description="Отмена M148" />
-  <!-- Klartext words: commands, also with spaces (TOOL CALL) or a sign (DR+). -->
+  <!-- Words of the conversational language: commands, also with spaces (TOOL CALL) or a sign (DR+). -->
   <Word Name="L" Group="20" Description="Прямая" />
   <Word Name="LP" Group="20" Description="Прямая в полярных координатах" />
   <Word Name="CC" Group="20" Description="Центр окружности (полюс)" />
@@ -240,7 +240,7 @@
   <Word Name="BLK FORM" Group="25" Description="Определение заготовки" />
   <Word Name="MM" Group="25" Description="Единицы программы — миллиметры" />
   <Word Name="INCH" Group="25" Description="Единицы программы — дюймы" />
-  <!-- Klartext addresses of several letters, written with a value: incremental and polar coordinates, angles. -->
+  <!-- Addresses of several letters, written with a value: incremental and polar coordinates, angles. -->
   <Address Name="IX" Description="X в приращениях" />
   <Address Name="IY" Description="Y в приращениях" />
   <Address Name="IZ" Description="Z в приращениях" />

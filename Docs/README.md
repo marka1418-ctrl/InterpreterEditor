@@ -205,7 +205,7 @@ end
 |---|---|
 | `Fanuc.xml` | Fanuc, фрезерные (Series 0i/30i): G и M коды, группы, аргументы |
 | `Sinumerik.xml` | Sinumerik 840D sl / 828D / One, фрезерные: G и M коды, группы, основные аргументы; циклы CYCLE81…89, CYCLE840, CYCLE70/90, POCKET4, HOLES1/2, CYCLE800, CYCLE832, MCALL |
-| `Heidenhain.xml` | Heidenhain TNC 620 / 640, фрезерные: M-функции и G-коды DIN/ISO; группы тематические (модальных групп в руководстве нет). Кадры Klartext (`L`, `CC`, `TOOL CALL`, `CYCL DEF`) в формат версии 1 не записываются |
+| `Heidenhain.xml` | Heidenhain TNC 620 / 640, фрезерные: M-функции, слова и адреса диалогового языка (`L`, `CC`, `TOOL CALL`, `IX` …), G-коды DIN/ISO; группы тематические (модальных групп в руководстве нет) |
 
 **Какой справочник показывается.** Тот, чьё имя стойки (`Control`) есть в `CNCSystem` файла `.snci`:
 `Fanuc (mill)` и `Fanuc 0iMF` — Fanuc, `Sinumerik One` и `Sinumerik 828D` — Sinumerik, `Heidenhain TNC620 Mill` — Heidenhain. Если не подходит ни один
@@ -259,7 +259,7 @@ Fanuc свои (`InterpreterConfig.Fanuc\Macro\MacroModalGroups.cs`); тест �
 <Word Name="DR+" Group="20" Description="Направление окружности — против часовой стрелки" />
 ```
 
-`Address` — адрес из латинских букв со значением (оси в приращениях, `CR=`); `Word` — команда-слово, можно с пробелами и знаком в конце (`TRANS`, `TOOL CALL`, `R0`, `DR+`). Регистр из нескольких букв, которого нет в справочнике, попадает в «Слова». Элементы `Address` и `Word` появились без смены версии формата. В `Heidenhain.xml` описаны слова и адреса Klartext, в `Sinumerik.xml` — `TRANS`, `ATRANS`, `ROT`, `SUPA`, `TRAORI` … и адреса `CR`, `AP`, `RP`, `TURN`.
+`Address` — адрес из латинских букв со значением (оси в приращениях, `CR=`); `Word` — команда-слово, можно с пробелами и знаком в конце (`TRANS`, `TOOL CALL`, `R0`, `DR+`). Регистр из нескольких букв, которого нет в справочнике, попадает в «Слова». Элементы `Address` и `Word` появились без смены версии формата. В `Heidenhain.xml` описаны слова и адреса диалогового языка, в `Sinumerik.xml` — `TRANS`, `ATRANS`, `ROT`, `SUPA`, `TRAORI` … и адреса `CR`, `AP`, `RP`, `TURN`.
 
 Эталонные УП (`1_Mill`, `1_Mill01`) используют только то, что в Mill есть: G0–G3, G17, G21, G40/41, G43/43.4/49,
 G53/53.1, G54/55, G68.2/69, G73/80/81, G90, G94, M1/3/5/6/8/9/30, адреса B C D F H I J K Q R S T X Y Z.
