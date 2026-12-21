@@ -107,6 +107,28 @@ public sealed class MacroLineFeedTests
   }
 
   [TestMethod]
+  public void ASubprogramOfTheSameFile_RunsAtTheLinesOfItsCalls()
+  {
+    string nc = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Tests", "Macro", "subprogram_inline.nc")));
+    var calls = new Dictionary<string, MacroCall>
+    {
+      ["G81"] = new MacroCall("O9081", cycle: true,
+        [new('X', 24), new('Y', 25), new('Z', 26, Required: true, Modal: true), new('R', 18, Required: true, Modal: true), new('F', 9, Modal: true)]),
+    };
+
+    var reads = Feed(nc, CyclePrograms(), calls);
+
+    // each call drills its row of 3 holes at its line; the lines of O2000 after M30 are not read
+    List<string> first = BlocksOf(reads, "N6 M98 P2000 (РЯД 1)")!, second = BlocksOf(reads, "N8 M98 P2000 (РЯД 2)")!;
+    Assert.HasCount(3, first.Where(b => b == "G1 Z-10. F150.").ToList());
+    Assert.HasCount(3, second.Where(b => b == "G1 Z-10. F150.").ToList());
+    CollectionAssert.Contains(first, "N110 G0 X20.");
+    CollectionAssert.AreEqual(new[] { "N7 G0 X0. Y30." }, BlocksOf(reads, "N7 G0 X0. Y30."));
+    CollectionAssert.AreEqual(new[] { "N11 M30" }, BlocksOf(reads, "N11 M30"));
+    Assert.IsFalse(reads.Any(r => r.Line.StartsWith("N100", StringComparison.Ordinal)));
+  }
+
+  [TestMethod]
   public void AnAlarm_StandsAtItsLine_AndEndsTheProgram()
   {
     var reads = Feed("G0 X10.\n#3000=1 (TOOL NOT MEASURED)\nG0 X20.\nM30\n");
