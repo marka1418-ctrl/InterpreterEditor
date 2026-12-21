@@ -160,7 +160,7 @@ public sealed class CommandItem : ObservableObject
       'G' when code.Length > 1 && char.IsAsciiDigit(code[1]) => CommandKind.G,
       'M' when code.Length > 1 && char.IsAsciiDigit(code[1]) => CommandKind.M,
       _ when ControlReference.IsCycleName(code) && char.IsAsciiDigit(code[^1]) => CommandKind.Cycle,
-      _ => CommandKind.Address,
+      _ => InterpreterCatalogLoader.KindOf(code),
     };
   }
 

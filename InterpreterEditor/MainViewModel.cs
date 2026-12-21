@@ -211,7 +211,7 @@ public sealed class MainViewModel : ObservableObject
     var byCode = catalog.Commands.ToDictionary(c => c.Code, StringComparer.Ordinal);
     _context.Commands = byCode;
     AliasTargets = catalog.Commands
-      .Where(c => c.Kind != CommandKind.Address && c.Handler.Length > 0)
+      .Where(c => c.Kind is CommandKind.G or CommandKind.M && c.Handler.Length > 0)
       .OrderBy(c => c.Code, Comparer<string>.Create(CommandCode.Compare))
       .Select(c => new AliasTarget(c.Code, _context.Reference.Find(c.Code)?.Description ?? c.Comment))
       .ToList();
@@ -638,6 +638,7 @@ public sealed class MainViewModel : ObservableObject
 
     AddNode(list, CommandKind.M, "Команды M");
     AddNode(list, CommandKind.Address, "Адреса");
+    AddNode(list, CommandKind.Word, "Слова");
     AddGroupedNode(list, CommandKind.Cycle, "Циклы");
     if (custom.Count > 0)
       Tree.Add(new TreeNode($"Свои команды ({custom.Count})", custom));

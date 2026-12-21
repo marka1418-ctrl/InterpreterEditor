@@ -83,6 +83,16 @@ public sealed class ReferenceAndCatalogTests
   public void Reference_CycleNames(string name, bool valid) => Assert.AreEqual(valid, ControlReference.IsCycleName(name));
 
   [TestMethod]
+  [DataRow("G", CommandKind.G)]
+  [DataRow("m", CommandKind.M)]
+  [DataRow("A", CommandKind.Address)]
+  [DataRow("X", CommandKind.Address)]
+  [DataRow("ATRANS", CommandKind.Word)]
+  [DataRow("CR", CommandKind.Word)]
+  public void Catalog_AnAxisAndAWordAreOfDifferentKinds(string address, CommandKind kind) =>
+    Assert.AreEqual(kind, InterpreterCatalogLoader.KindOf(address));
+
+  [TestMethod]
   public void Catalog_TheInterpreterListsTheCommandsItReadsByItself()
   {
     if (!File.Exists(BuiltSnci))
@@ -304,7 +314,7 @@ public sealed class ReferenceAndCatalogTests
       Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
 
     var missing = InterpreterCatalogLoader.Load(BuiltSnci).Commands
-      .Where(c => c.Kind != CommandKind.Address && Fanuc.Find(c.Code) == null)
+      .Where(c => c.Kind is CommandKind.G or CommandKind.M && Fanuc.Find(c.Code) == null)
       .Select(c => c.Code)
       .ToList();
 

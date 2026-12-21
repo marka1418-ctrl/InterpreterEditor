@@ -7,8 +7,10 @@ public enum CommandKind
   G,
   /// <summary>Miscellaneous function (M).</summary>
   M,
-  /// <summary>Address read on its own: axis, feed, spindle speed, tool.</summary>
+  /// <summary>Address of one letter read on its own: axis, feed, spindle speed, tool.</summary>
   Address,
+  /// <summary>A word of two or more letters: a command (<c>TRANS</c>, <c>SUPA</c>, <c>TRAORI</c>) or an address (<c>CR=</c>).</summary>
+  Word,
   /// <summary>A cycle called by name with parameters by position (<c>CYCLE81(10, 0, 2, -15)</c>).</summary>
   Cycle,
 }

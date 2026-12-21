@@ -173,6 +173,15 @@ public static class InterpreterCatalogLoader
       .ToList();
   }
 
+  /// <summary>The kind of the commands of a register by its address: G, M, a letter, or a word (<c>TRANS</c>, <c>CR</c>).</summary>
+  public static CommandKind KindOf(string address) => address.ToUpperInvariant() switch
+  {
+    "G" => CommandKind.G,
+    "M" => CommandKind.M,
+    { Length: > 1 } => CommandKind.Word,
+    _ => CommandKind.Address,
+  };
+
   private static List<CatalogCommand> MakeCommands(
     IEnumerable<RegisterData> registers, Dictionary<string, IReadOnlyList<CommandParameter>> parameters, List<string> warnings)
   {
@@ -194,7 +203,7 @@ public static class InterpreterCatalogLoader
         var command = new CatalogCommand
         {
           Code = code,
-          Kind = register.Address.ToUpperInvariant() switch { "G" => CommandKind.G, "M" => CommandKind.M, _ => CommandKind.Address },
+          Kind = KindOf(register.Address),
           Register = register.Name,
           Comment = register.Comment,
           Handler = register.Handler,
