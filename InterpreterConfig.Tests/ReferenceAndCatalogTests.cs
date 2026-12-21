@@ -1,0 +1,219 @@
+using InterpreterConfig;
+
+namespace InterpreterConfig.Tests;
+
+[TestClass]
+public sealed class ReferenceAndCatalogTests
+{
+  /// <summary>The interpreter of this repository, built by <c>dotnet build</c> of NewInterpreter.</summary>
+  private static readonly string BuiltSnci = Path.GetFullPath(Path.Combine(
+    AppContext.BaseDirectory, "..", "..", "..", "..", "NewInterpreter", "bin", "Debug", "NewInterpreter.snci"));
+
+  [TestMethod]
+  public void FanucCodes_KnowsTheManualGroups()
+  {
+    Assert.AreEqual(1, FanucCodes.GroupOf("G01"));
+    Assert.AreEqual(9, FanucCodes.GroupOf("G81"));
+    Assert.AreEqual(16, FanucCodes.GroupOf("G68.2"));
+    Assert.AreEqual(FanucCodes.NoGroup, FanucCodes.GroupOf("M3"));
+    Assert.AreEqual("Цикл сверления", FanucCodes.Find("g81")!.Description);
+  }
+
+  [TestMethod]
+  public void FanucCodes_ArgumentsAreOfKnownCodesAndValid()
+  {
+    foreach (string code in FanucCodes.CodesWithArguments)
+    {
+      Assert.IsNotNull(FanucCodes.Find(code), $"{code} has arguments but is not in the table");
+      var addresses = FanucCodes.ArgumentsOf(code).Select(a => a.Address).ToList();
+      Assert.AreEqual(addresses.Count, addresses.Distinct().Count(), $"{code}: an argument is listed twice");
+      Assert.IsTrue(addresses.All(CommandArgument.IsValidAddress), $"{code}: an address is not valid");
+    }
+
+    // G4: seconds X and U, milliseconds P
+    CollectionAssert.AreEqual(new[] { "X", "U", "P" }, FanucCodes.ArgumentsOf("G04").Select(a => a.Address).ToArray());
+    Assert.AreEqual(ArgumentUnit.Milliseconds, FanucCodes.ArgumentsOf("G4")[2].Unit);
+  }
+
+  [TestMethod]
+  public void FanucCodes_EveryGroupHasAName()
+  {
+    foreach (FanucCode code in FanucCodes.All.Where(c => c.Group != FanucCodes.NoGroup))
+      Assert.AreNotEqual("без группы", FanucCodes.GroupName(code.Group), code.Code);
+  }
+
+  [TestMethod]
+  public void Catalog_ReadsEveryCommandOfTheBuiltInterpreter()
+  {
+    if (!File.Exists(BuiltSnci))
+      Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
+
+    InterpreterCatalog catalog = InterpreterCatalogLoader.Load(BuiltSnci);
+
+    Assert.IsEmpty(catalog.Warnings, string.Join("; ", catalog.Warnings));
+    var byCode = catalog.Commands.ToDictionary(c => c.Code);
+    // one command per code of a register: INTERP gives G0..G3
+    foreach (string code in new[] { "G0", "G1", "G2", "G3" })
+      Assert.AreEqual("INTERP", byCode[code].Register);
+
+    // a lambda handler is named after the method it calls
+    Assert.AreEqual("CmdDwell", byCode["G4"].Handler);    // arguments with the comments of their registers
+    CollectionAssert.AreEqual(new[] { "X", "Y", "Z", "R", "Q", "F", "K", "I", "J", "P", "L", "E" },
+      byCode["G81"].Parameters.Select(p => p.Address).ToArray());
+    Assert.AreEqual("Depth of cut", byCode["G81"].Parameters.Single(p => p.Address == "Q").Description);
+    // every word of the reference programs is read by the interpreter
+    foreach (string code in new[] { "G17", "G21", "G40", "G41", "G43", "G43.4", "G49", "G53", "G53.1", "G54", "G55",
+                                    "G68.2", "G69", "G73", "G80", "G81", "G90", "G94", "M1", "M3", "M5", "M6", "M8",
+                                    "M9", "M30", "B", "C", "D", "F", "H", "I", "J", "K", "R", "S", "T", "X", "Y", "Z" })
+      Assert.IsTrue(byCode.ContainsKey(code), $"{code} is not read by the interpreter");
+    // Q is read only as an argument of the cycle (G73 Q...)
+    Assert.IsTrue(byCode["G73"].Parameters.Any(p => p.Address == "Q"));
+  }
+
+  [TestMethod]
+  public void Catalog_ReadsTheFanucCommandsOfTheInterpreterWithTheirArguments()
+  {
+    if (!File.Exists(BuiltSnci))
+      Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
+
+    var byCode = InterpreterCatalogLoader.Load(BuiltSnci).Commands.ToDictionary(c => c.Code);
+
+    foreach (string code in new[] { "G10", "G11", "G15", "G16", "G28", "G29", "G33", "G54.1", "G68", "G68.1", "G93" })
+      Assert.IsTrue(byCode.ContainsKey(code), $"{code} is not read by the interpreter");
+    CollectionAssert.AreEqual(new[] { "X", "Y", "Z", "A", "B", "C" }, byCode["G28"].Parameters.Select(p => p.Address).ToArray());
+    CollectionAssert.AreEqual(new[] { "L", "P", "R", "X", "Y", "Z" }, byCode["G10"].Parameters.Select(p => p.Address).ToArray());
+    CollectionAssert.AreEqual(new[] { "P" }, byCode["G54.1"].Parameters.Select(p => p.Address).ToArray());
+    CollectionAssert.AreEqual(new[] { "X", "Y", "Z", "I", "J", "K", "R" }, byCode["G68"].Parameters.Select(p => p.Address).ToArray());
+  }
+
+  [TestMethod]
+  public void Catalog_ReadsTheActionsOfTheInterpreter()
+  {
+    if (!File.Exists(BuiltSnci))
+      Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
+
+    CollectionAssert.AreEqual(
+      new[] { "CoolantOn", "CoolantOff", "SpindleStop", "ProgramStop", "OptionalStop", "ProgramEnd",
+              "SpindleCW", "SpindleCCW", "SpindleOrient", "CoolantMist", "CoolantThroughTool",
+              "LengthCompensationOff", "RadiusCompensationOff", "AxesBrakesAuto", "AxesBrakesOff" },
+      InterpreterCatalogLoader.Load(BuiltSnci).Methods.Select(m => m.Address).ToArray());
+  }
+
+  [TestMethod]
+  public void Catalog_DoesNotLockTheInterpreterDll()
+  {
+    if (!File.Exists(BuiltSnci))
+      Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
+
+    InterpreterCatalogLoader.Load(BuiltSnci);
+
+    // the build overwrites the DLL while the editor is open
+    string dll = Path.Combine(Path.GetDirectoryName(BuiltSnci)!, "NewInterpreter.dll");
+    using var stream = new FileStream(dll, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+  }
+
+  [TestMethod]
+  public void Interpreter_AddsARegisterForEveryConfiguredCommandItDoesNotRead()
+  {
+    if (!File.Exists(BuiltSnci))
+      Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
+
+    // a copy of the build with a configuration, so that the build of the repository is not touched
+    string folder = Directory.CreateTempSubdirectory("interp-").FullName;
+    foreach (string file in Directory.GetFiles(Path.GetDirectoryName(BuiltSnci)!))
+      File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+    var configuration = new CommandConfiguration();
+    // an own command and a Fanuc code the interpreter does not read, with arguments
+    configuration.Set(new CommandSetting
+    {
+      Code = "M100", Mode = ExecutionMode.DoNothing, Description = "Зажим паллеты",
+      Arguments = [new() { Address = "Q", Unit = ArgumentUnit.Number }],
+    });
+    configuration.Set(new CommandSetting
+    {
+      Code = "G30", Mode = ExecutionMode.Wait, WaitSeconds = 1,
+      Arguments = [new() { Address = "X", Unit = ArgumentUnit.Number }, new() { Address = "Y", Unit = ArgumentUnit.Number }],
+    });
+    configuration.Set(new CommandSetting { Code = "M8", Mode = ExecutionMode.DoNothing }); // read by the interpreter
+    // a Fanuc code executed as a cycle of the interpreter, with an argument the cycle does not have
+    configuration.Set(new CommandSetting
+    {
+      Code = "G83.1", Mode = ExecutionMode.Alias, AliasOf = "G73",
+      Arguments = [new() { Address = "Q", Unit = ArgumentUnit.Number }, new() { Address = "D", Unit = ArgumentUnit.Number }],
+    });
+    // X is an argument of G4 in the interpreter, P is added
+    configuration.Set(new CommandSetting
+    {
+      Code = "G4", Mode = ExecutionMode.Wait, WaitFromArguments = true,
+      Arguments = [new() { Address = "X", Unit = ArgumentUnit.Seconds }, new() { Address = "P", Unit = ArgumentUnit.Milliseconds }],
+    });
+    string snci = Path.Combine(folder, "NewInterpreter.snci");
+    configuration.Save(CommandConfiguration.FileNameFor(snci));
+
+    var names = RegisterNamesFromPath(Path.Combine(folder, "NewInterpreter.dll"));
+
+    CollectionAssert.IsSubsetOf(new[] { "Added M100", "Added G30" }, names);
+    CollectionAssert.DoesNotContain(names, "Added M8");
+    Assert.HasCount(1, names.Where(n => n == "Arg G4 P"));
+    CollectionAssert.IsSubsetOf(new[] { "Arg M100 Q", "Arg G30 X", "Arg G30 Y" }, names);
+    Assert.DoesNotContain("Arg G4 X", names, "X of G4 is read by the interpreter: no second register");
+    // G83.1 gets its register; Q is the Q of G73, only D is new
+    CollectionAssert.Contains(names, "Added G83.1");
+    CollectionAssert.Contains(names, "Arg G83.1 D");
+    Assert.DoesNotContain("Arg G83.1 Q", names, "Q of G83.1 is the Q of the cycle G73");
+    // the editor does not count them as commands of the interpreter
+    var catalog = InterpreterCatalogLoader.Load(snci);
+    Assert.IsFalse(catalog.Commands.Any(c => c.Code is "M100" or "G30"));
+  }
+
+  /// <summary>Creates the registers of an interpreter loaded from its path, as the CAM system loads it.</summary>
+  private static List<string> RegisterNamesFromPath(string dllPath)
+  {
+    const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+    var context = new InterpreterCatalogLoader.InterpreterLoadContext(dllPath);
+    try
+    {
+      Type entry = context.LoadFromAssemblyPath(dllPath).GetType("STNCInterpreter.Interpreter", throwOnError: true)!;
+      object interpreter = entry.GetMethod("NCT_GetInterface")!.Invoke(null, null)!;
+      Type? type = interpreter.GetType();
+      while (type != null && type.GetMethod("CreateRegisters", any | System.Reflection.BindingFlags.DeclaredOnly, []) is not { } create)
+        type = type.BaseType;
+      type!.GetMethod("CreateRegisters", any | System.Reflection.BindingFlags.DeclaredOnly, [])!.Invoke(interpreter, null);
+
+      object registers = interpreter.GetType().GetField("_registers", any)?.GetValue(interpreter)
+                         ?? interpreter.GetType().BaseType!.GetField("_registers", any)!.GetValue(interpreter)!;
+      int count = (int)registers.GetType().GetProperty("Count")!.GetValue(registers)!;
+      var item = registers.GetType().GetProperties().First(p => p.GetIndexParameters() is [{ ParameterType: var t }] && t == typeof(int));
+      return Enumerable.Range(0, count)
+        .Select(i => item.GetValue(registers, [i])!)
+        .Select(r => (string)r.GetType().GetProperty("Name")!.GetValue(r)!)
+        .ToList();
+    }
+    finally
+    {
+      context.Unload();
+    }
+  }
+
+  [TestMethod]
+  public void Configuration_TheEditorAndTheInterpreterUseTheSameFile()
+  {
+    string folder = Path.GetDirectoryName(BuiltSnci)!;
+    Assert.AreEqual(CommandConfiguration.FileNameFor(BuiltSnci),
+                    CommandConfiguration.FileNameFor(Path.Combine(folder, "NewInterpreter.dll")));
+  }
+
+  [TestMethod]
+  public void Catalog_EveryGAndMCodeOfTheInterpreterIsInTheFanucTable()
+  {
+    if (!File.Exists(BuiltSnci))
+      Assert.Inconclusive($"Build NewInterpreter first: {BuiltSnci}");
+
+    var missing = InterpreterCatalogLoader.Load(BuiltSnci).Commands
+      .Where(c => c.Kind != CommandKind.Address && FanucCodes.Find(c.Code) == null)
+      .Select(c => c.Code)
+      .ToList();
+
+    Assert.IsEmpty(missing, "no description: " + string.Join(" ", missing));
+  }
+}

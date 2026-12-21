@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InterpreterConfiguration FormatVersion="1">
+  <Preprocess File="Logic\Preprocess.logic" />
+  <Command Code="G4">
+    <Argument Address="X" Unit="Seconds" />
+    <Argument Address="U" Unit="Seconds" />
+    <Argument Address="P" Unit="Milliseconds" />
+    <Argument Address="I" Unit="Seconds" Description="время" />
+    <Execution Mode="Logic" File="Logic\G4.logic" />
+  </Command>
+</InterpreterConfiguration>

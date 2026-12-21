@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="InterpreterConfig.Tests/InterpreterConfig.Tests.csproj" />
+  <Project Path="InterpreterConfig/InterpreterConfig.csproj" />
+  <Project Path="InterpreterEditor/InterpreterEditor.csproj" />
+  <Project Path="NewInterpreter/NewInterpreter.csproj" />
+</Solution>

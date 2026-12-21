@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutDir>bin\Debug\</OutDir>
+    <PublishDir>bin\Debug\</PublishDir>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>annotations</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ENCYSOFTWARE.NCInterpreterSDK.Net" Version="3.0.9" />
+    <Using Include="DotNet.Interpreter.Helper" />
+    <Using Include="STNCInterpreter" />
+    <Using Include="STNCAnalyzer" />
+    <Using Include="STNCFormers" />
+    <Using Include="STNCConnect" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="NewInterpreter.snci" CopyToOutputDirectory="PreserveNewest" />
+    <!-- written by the editor; the interpreter reads it next to its DLL -->
+    <None Include="NewInterpreter.commands.xml" Condition="Exists('NewInterpreter.commands.xml')" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the logic of commands, files the configuration names -->
+    <None Include="Logic\**\*.logic" CopyToOutputDirectory="PreserveNewest" />
+    <!-- programs of the machine (O9010 …), as punched by the control: called by M98, G65 and configured codes -->
+    <None Include="Programs\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The configuration format is compiled in from the editor's library: one source, and no extra DLL
+       the CAM system would have to find next to the interpreter. -->
+  <ItemGroup>
+    <Compile Include="..\InterpreterConfig\CommandArgument.cs" Link="Configuration\CommandArgument.cs" />
+    <Compile Include="..\InterpreterConfig\CommandCode.cs" Link="Configuration\CommandCode.cs" />
+    <Compile Include="..\InterpreterConfig\CommandConfiguration.cs" Link="Configuration\CommandConfiguration.cs" />
+    <Compile Include="..\InterpreterConfig\CommandLogic.cs" Link="Configuration\CommandLogic.cs" />
+    <Compile Include="..\InterpreterConfig\ExecutionMode.cs" Link="Configuration\ExecutionMode.cs" />
+    <Compile Include="..\InterpreterConfig\FanucCodes.cs" Link="Configuration\FanucCodes.cs" />
+    <Compile Include="..\InterpreterConfig\Macro\*.cs" Link="Configuration\Macro\%(Filename).cs" />
+  </ItemGroup>
+</Project>

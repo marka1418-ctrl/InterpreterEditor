@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NCInterpreter>
+    <!-- General -->
+    <Description>Configurable Fanuc interpreter (based on the Mill template)</Description>
+    <ID>{04B1428E-E959-4A06-9F7A-BF485ECFDC93}</ID>
+    <CNCSystem>Fanuc (mill)</CNCSystem>
+    <MachineType>Mill</MachineType>
+    <FileExtension>*.nc;*.cnc;*.*</FileExtension>
+    <Version>1</Version>
+    <!-- Creation -->
+    <Authors>Headquarters Team</Authors>
+    <Company>Headquarters</Company>
+    <Date>16.12.2026</Date>
+    <!-- Library -->
+    <LibraryFileName_Net>NewInterpreter.dll</LibraryFileName_Net>
+    <NetNamespaceClass>STNCInterpreter.Interpreter</NetNamespaceClass>
+    <LibraryID>{C02A87DE-9DB3-4B70-8755-53C3CCCF0907}</LibraryID>
+    <ParentID>{00000000-0000-0000-0000-000000000000}</ParentID>
+    <ParentFileName />
+</NCInterpreter>

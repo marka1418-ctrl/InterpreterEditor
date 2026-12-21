@@ -1,0 +1,437 @@
+<Window x:Class="InterpreterEditor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:InterpreterEditor"
+        Title="{Binding Title}" Width="1150" Height="760" MinWidth="800" MinHeight="500"
+        WindowStartupLocation="CenterScreen" Closing="OnClosing">
+  <Window.InputBindings>
+    <KeyBinding Key="S" Modifiers="Control" Command="{x:Static local:MainWindow.SaveCommand}" />
+    <KeyBinding Key="O" Modifiers="Control" Command="{x:Static local:MainWindow.OpenCommand}" />
+    <KeyBinding Key="F5" Command="{x:Static local:MainWindow.ReloadCommand}" />
+  </Window.InputBindings>
+  <Window.CommandBindings>
+    <CommandBinding Command="{x:Static local:MainWindow.OpenCommand}" Executed="OnOpen" />
+    <CommandBinding Command="{x:Static local:MainWindow.SaveCommand}" Executed="OnSave" CanExecute="CanSave" />
+    <CommandBinding Command="{x:Static local:MainWindow.AddCommand}" Executed="OnAddCommand" CanExecute="CanReload" />
+    <CommandBinding Command="{x:Static local:MainWindow.RemoveCommand}" Executed="OnRemoveCommand" CanExecute="CanRemove" />
+    <CommandBinding Command="{x:Static local:MainWindow.ReloadCommand}" Executed="OnReload" CanExecute="CanReload" />
+    <CommandBinding Command="{x:Static local:MainWindow.RevertCommand}" Executed="OnRevert" CanExecute="CanRevert" />
+  </Window.CommandBindings>
+  <Window.Resources>
+    <!-- a button of the tool bar: a glyph of the system icon font and a caption -->
+    <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Margin" Value="0,0,2,0" />
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Opacity" Value="0.45" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="Glyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style x:Key="PanelButton" TargetType="Button">
+      <Setter Property="MinWidth" Value="110" />
+      <Setter Property="Padding" Value="12,5" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+    </Style>
+  </Window.Resources>
+
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="_Файл">
+        <MenuItem Header="_Открыть .snci…" InputGestureText="Ctrl+O" Command="{x:Static local:MainWindow.OpenCommand}" />
+        <MenuItem Header="_Сохранить" InputGestureText="Ctrl+S" Command="{x:Static local:MainWindow.SaveCommand}" />
+        <MenuItem Header="Отменить _изменения" Command="{x:Static local:MainWindow.RevertCommand}" />
+        <MenuItem Header="_Перечитать" InputGestureText="F5" Command="{x:Static local:MainWindow.ReloadCommand}" />
+        <Separator />
+        <MenuItem Header="_Добавить команду…" Command="{x:Static local:MainWindow.AddCommand}" />
+        <MenuItem Header="_Удалить команду" Command="{x:Static local:MainWindow.RemoveCommand}" />
+        <Separator />
+        <MenuItem Header="_Выход" Click="OnExit" />
+      </MenuItem>
+      <MenuItem Header="_Вид">
+        <MenuItem Header="_Предупреждения…" Click="OnShowWarnings" />
+      </MenuItem>
+      <MenuItem Header="_Сервис" IsEnabled="{Binding IsOpen}">
+        <MenuItem Header="_Предобработка кадров…" Click="OnOpenPreprocess"
+                  ToolTip="Правила, которые меняют каждый кадр УП до того, как интерпретатор его прочтёт: (UAO,1) → G54" />
+        <MenuItem Header="_Выключить предобработку кадров" Click="OnTurnPreprocessOff" IsEnabled="{Binding IsPreprocessOn}" />
+      </MenuItem>
+    </Menu>
+
+    <ToolBarTray DockPanel.Dock="Top" IsLocked="True">
+      <ToolBar KeyboardNavigation.TabNavigation="Continue" Loaded="OnToolBarLoaded">
+        <Button Style="{StaticResource ToolButton}" Command="{x:Static local:MainWindow.OpenCommand}" ToolTip="Открыть .snci (Ctrl+O)">
+          <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE8E5;" /><TextBlock Text="Открыть" /></StackPanel>
+        </Button>
+        <Button Style="{StaticResource ToolButton}" Command="{x:Static local:MainWindow.SaveCommand}" ToolTip="Сохранить настройку команд (Ctrl+S)">
+          <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE74E;" /><TextBlock Text="Сохранить" FontWeight="SemiBold" /></StackPanel>
+        </Button>
+        <Button Style="{StaticResource ToolButton}" Command="{x:Static local:MainWindow.RevertCommand}" ToolTip="Вернуть настройку из файла">
+          <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE7A7;" /><TextBlock Text="Отменить изменения" /></StackPanel>
+        </Button>
+        <Separator />
+        <Button Style="{StaticResource ToolButton}" Command="{x:Static local:MainWindow.AddCommand}" ToolTip="Добавить свою команду: G или M с номером или слово станка (WZW)">
+          <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE710;" /><TextBlock Text="Добавить команду" /></StackPanel>
+        </Button>
+        <Button Style="{StaticResource ToolButton}" Command="{x:Static local:MainWindow.RemoveCommand}" ToolTip="Удалить выбранную свою команду">
+          <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE74D;" /><TextBlock Text="Удалить" /></StackPanel>
+        </Button>
+        <Separator />
+        <Button Style="{StaticResource ToolButton}" Command="{x:Static local:MainWindow.ReloadCommand}" ToolTip="Перечитать интерпретатор после пересборки (F5)">
+          <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;" /><TextBlock Text="Перечитать" /></StackPanel>
+        </Button>
+        <Separator />
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0"
+                    Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
+          <Ellipse Width="9" Height="9" Fill="#E08A00" Margin="0,0,5,0" />
+          <TextBlock Text="Есть несохранённые изменения" Foreground="#B06A00" />
+        </StackPanel>
+      </ToolBar>
+    </ToolBarTray>
+
+    <StatusBar DockPanel.Dock="Bottom">
+      <StatusBarItem>
+        <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+      </StatusBarItem>
+    </StatusBar>
+
+    <TabControl Margin="4">
+      <TabItem Header="Команды">
+        <Grid Margin="4">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340" MinWidth="220" />
+            <ColumnDefinition Width="5" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- Command list -->
+          <GroupBox Header="Команды интерпретатора" Grid.Column="0" Margin="0">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="Показать:" VerticalAlignment="Center" Margin="0,0,6,4" />
+                <ComboBox Grid.Column="1" Margin="0,0,0,4" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}"
+                          DisplayMemberPath="Title" />
+                <TextBlock Grid.Row="1" Text="Поиск:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+              <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4,0,0">
+                <Ellipse Width="9" Height="9" Fill="#2E9E4F" Margin="0,0,3,0" /><TextBlock Text="стандартно" Margin="0,0,8,0" />
+                <Ellipse Width="9" Height="9" Fill="#E08A00" Margin="0,0,3,0" /><TextBlock Text="изменено" Margin="0,0,8,0" />
+                <Ellipse Width="9" Height="9" Fill="#9A9A9A" Margin="0,0,3,0" /><TextBlock Text="не читается" Margin="0,0,8,0" />
+                <Ellipse Width="9" Height="9" Fill="#D03030" Margin="0,0,3,0" /><TextBlock Text="ошибка" />
+              </StackPanel>
+              <TreeView ItemsSource="{Binding Tree}" SelectedItemChanged="OnTreeSelection">
+                <TreeView.Resources>
+                  <HierarchicalDataTemplate DataType="{x:Type local:TreeNode}" ItemsSource="{Binding Children}">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                  </HierarchicalDataTemplate>
+                  <DataTemplate DataType="{x:Type local:CommandItem}">
+                    <StackPanel Orientation="Horizontal" ToolTip="{Binding StateText}">
+                      <Ellipse Width="9" Height="9" Fill="{Binding StateBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Title}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </TreeView.Resources>
+                <TreeView.ItemContainerStyle>
+                  <Style TargetType="TreeViewItem">
+                    <Setter Property="IsExpanded" Value="True" />
+                  </Style>
+                </TreeView.ItemContainerStyle>
+              </TreeView>
+            </DockPanel>
+          </GroupBox>
+
+          <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
+
+          <!-- Command card -->
+          <GroupBox Header="Свойства команды" Grid.Column="2" Margin="0">
+            <DockPanel>
+              <Border DockPanel.Dock="Bottom" BorderBrush="#DDDDDD" BorderThickness="0,1,0,0" Padding="0,8,4,4" Margin="0,6,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                  <Button Style="{StaticResource PanelButton}" Content="Удалить команду" Command="{x:Static local:MainWindow.RemoveCommand}"
+                          Visibility="{Binding Selected.IsCustom, FallbackValue=Collapsed, Converter={StaticResource BoolToVisibility}}" />
+                  <Button Style="{StaticResource PanelButton}" Content="Отменить изменения"
+                          Command="{x:Static local:MainWindow.RevertCommand}" />
+                  <Button Style="{StaticResource PanelButton}" Command="{x:Static local:MainWindow.SaveCommand}" ToolTip="Ctrl+S">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <TextBlock Text="Сохранить" FontWeight="SemiBold" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Border>
+            <Grid>
+              <TextBlock Text="Выберите команду в списке слева." Foreground="Gray" Margin="8"
+                         Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}" />
+              <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding Selected}"
+                            Visibility="{Binding DataContext.HasSelection, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Margin="4">
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Команда:" Margin="0,2,10,2" />
+                    <TextBox Grid.Column="1" Text="{Binding Title, Mode=OneWay}" IsReadOnly="True" FontWeight="Bold" Margin="0,2" />
+                    <TextBlock Grid.Row="1" Text="Регистр интерпретатора:" Margin="0,2,10,2" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RegisterText, Mode=OneWay}" IsReadOnly="True" Margin="0,2" />
+                    <TextBlock Grid.Row="2" Text="Обработчик:" Margin="0,2,10,2" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding HandlerText, Mode=OneWay}" IsReadOnly="True" Margin="0,2" />
+                    <TextBlock Grid.Row="3" Text="Группа Fanuc:" Margin="0,2,10,2" />
+                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding GroupText, Mode=OneWay}" IsReadOnly="True" Margin="0,2" />
+                    <TextBlock Grid.Row="4" Text="Описание:" Margin="0,2,10,2"
+                               Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding CustomDescription, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"
+                             Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}" />
+                  </Grid>
+
+                  <GroupBox Header="Аргументы">
+                    <StackPanel>
+                      <TextBlock Text="Команда без аргументов." Foreground="Gray" Margin="0,0,0,4"
+                                 Visibility="{Binding HasParameters, Converter={StaticResource InverseBoolToVisibility}}" />
+                      <DataGrid ItemsSource="{Binding Arguments}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                                HeadersVisibility="Column" MaxHeight="260" GridLinesVisibility="Horizontal"
+                                SelectionUnit="Cell"
+                                Visibility="{Binding HasParameters, Converter={StaticResource BoolToVisibility}}">
+                        <DataGrid.RowStyle>
+                          <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsUnused}" Value="True">
+                                <Setter Property="Background" Value="#FFF1D6" />
+                                <Setter Property="ToolTip" Value="Аргумент читается с командой, но выбранное выполнение не использует его значение" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                          <DataGridTextColumn Header="Адрес" Binding="{Binding Address}" IsReadOnly="True" Width="55" FontWeight="SemiBold" />
+                          <DataGridTemplateColumn Header="Единица" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                              <DataTemplate>
+                                <ComboBox ItemsSource="{x:Static local:ArgumentItem.UnitChoices}" DisplayMemberPath="Title"
+                                          SelectedValuePath="Unit" SelectedValue="{Binding Unit, UpdateSourceTrigger=PropertyChanged}"
+                                          BorderThickness="0" />
+                              </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                          </DataGridTemplateColumn>
+                          <DataGridTemplateColumn Header="Значение" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                              <DataTemplate>
+                                <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsDescriptionReadOnly}"
+                                         BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center" />
+                              </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                          </DataGridTemplateColumn>
+                          <DataGridTextColumn Header="Откуда" Binding="{Binding SourceText}" IsReadOnly="True" Width="100" Foreground="Gray" />
+                          <DataGridTemplateColumn Width="34">
+                            <DataGridTemplateColumn.CellTemplate>
+                              <DataTemplate>
+                                <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" ToolTip="Удалить аргумент" Click="OnRemoveArgument"
+                                        Padding="4,1" BorderThickness="0" Background="Transparent"
+                                        Visibility="{Binding IsRemovable, Converter={StaticResource BoolToVisibility}}" />
+                              </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                          </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                      </DataGrid>
+                      <DockPanel Margin="0,6,0,0">
+                        <TextBlock Text="Новый аргумент:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="NewArgumentAddress" Width="40" Margin="0,0,6,0" ToolTip="Адрес — одна буква, например P" />
+                        <Button DockPanel.Dock="Right" Click="OnAddArgument" Padding="10,2" Margin="6,0,0,0">
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE710;" VerticalAlignment="Center" Margin="0,0,5,0" />
+                            <TextBlock Text="Добавить аргумент" />
+                          </StackPanel>
+                        </Button>
+                        <TextBox x:Name="NewArgumentDescription" ToolTip="Что означает аргумент, например «время паузы, мс»" />
+                      </DockPanel>
+                      <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"
+                                 Visibility="{Binding HasFanucArguments, Converter={StaticResource BoolToVisibility}}"
+                                 Text="Аргументы «Fanuc» есть в языке Fanuc, но интерпретатор их не читает. Он начнёт читать их с этой командой, когда ей задано выполнение или изменены аргументы." />
+                      <Border Background="#FFF1D6" BorderBrush="#E08A00" BorderThickness="1" CornerRadius="2" Padding="6,3" Margin="0,4,0,0">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding UnusedNote}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <DockPanel>
+                          <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7BA;" Foreground="#E08A00" Margin="0,2,6,0" VerticalAlignment="Top" />
+                          <TextBlock Text="{Binding UnusedNote}" TextWrapping="Wrap" />
+                        </DockPanel>
+                      </Border>
+                      <TextBlock x:Name="ArgumentProblem" Foreground="#D03030" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </GroupBox>
+                  <GroupBox Header="Выполнение">
+                    <StackPanel>
+                      <RadioButton Content="{Binding StandardText}" IsChecked="{Binding IsStandard}" Margin="0,3"
+                                   Visibility="{Binding IsCustom, Converter={StaticResource InverseBoolToVisibility}}" />
+                      <RadioButton Content="Пропустить (команда читается, но ничего не делает)" IsChecked="{Binding IsDoNothing}" Margin="0,3" />
+                      <RadioButton Content="Пауза" IsChecked="{Binding IsWait}" Margin="0,3" />
+                      <StackPanel Margin="22,0,0,3" IsEnabled="{Binding IsWait}">
+                        <DockPanel Margin="0,2">
+                          <RadioButton Content="фиксированная, с:" IsChecked="{Binding IsWaitFixedTime}" Width="128" VerticalAlignment="Center" />
+                          <TextBox Text="{Binding WaitSeconds, UpdateSourceTrigger=PropertyChanged}" Width="100"
+                                   HorizontalAlignment="Left" IsEnabled="{Binding IsWaitFixed}" />
+                        </DockPanel>
+                        <RadioButton IsChecked="{Binding IsWaitFromArguments}" Margin="0,2"
+                                     Content="из аргументов команды — первый аргумент-время, записанный в кадре (секунды без точки — тысячные)" />
+                      </StackPanel>
+                      <DockPanel Margin="0,3">
+                        <RadioButton Content="Вызов программы:" IsChecked="{Binding IsCallProgram}" Width="150" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Content="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Padding="5,0" Margin="4,0,0,0"
+                                Click="OnOpenProgramsFolder" ToolTip="Открыть папку Programs: положите туда программы, выгруженные со станка" />
+                        <Button DockPanel.Dock="Right" Padding="10,0" Margin="4,0,0,0" Click="OnOpenProgram" IsEnabled="{Binding IsCallProgram}"
+                                ToolTip="Открыть файл программы (если её нет в папке — создать)">
+                          <TextBlock>
+                            <Run Text="Открыть в " /><Run Text="{Binding DataContext.LogicEditorName, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" />
+                          </TextBlock>
+                        </Button>
+                        <ComboBox IsEditable="True" IsEnabled="{Binding IsCallProgram}"
+                                  Text="{Binding Program, UpdateSourceTrigger=PropertyChanged}"
+                                  ItemsSource="{Binding DataContext.MachinePrograms, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  TextSearch.TextPath="Name"
+                                  ToolTip="Программа станка из папки Programs (O9010) — вызывается как G65: слова кадра становятся аргументами">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Title, Mode=OneWay}" Foreground="Gray" /></TextBlock>
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </DockPanel>
+                      <StackPanel Orientation="Horizontal" Margin="150,0,0,3" IsEnabled="{Binding IsCallProgram}"
+                                  Visibility="{Binding IsCallProgram, Converter={StaticResource BoolToVisibility}}">
+                        <RadioButton Content="один раз — в кадре с командой" IsChecked="{Binding IsCallOnce}" Margin="0,0,16,0" />
+                        <RadioButton Content="как цикл — в каждой точке до G80" IsChecked="{Binding IsCallCycle}"
+                                     ToolTip="Как G81: в кадре с командой и в каждом следующем кадре с X/Y — подвод в точку, затем вызов программы; G80 или G00…G03 отменяют" />
+                      </StackPanel>
+                      <TextBlock Margin="150,0,0,3" Foreground="Gray" TextWrapping="Wrap" Text="{Binding ProgramStatus}"
+                                 Visibility="{Binding IsCallProgram, Converter={StaticResource BoolToVisibility}}" />
+                      <TextBlock Margin="150,0,0,3" Foreground="Gray" TextWrapping="Wrap"
+                                 Text="{Binding DataContext.ProgramsNote, RelativeSource={RelativeSource AncestorType=Window}}"
+                                 Visibility="{Binding IsCallProgram, Converter={StaticResource BoolToVisibility}}" />
+                      <StackPanel Margin="150,2,0,6" Visibility="{Binding IsCallProgram, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Передача в программу:" FontWeight="SemiBold" Margin="0,0,0,3" />
+                        <DataGrid x:Name="CallArguments" ItemsSource="{Binding Arguments}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                  CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                                  HeadersVisibility="Column" MaxHeight="260" GridLinesVisibility="Horizontal" SelectionUnit="Cell"
+                                  HorizontalAlignment="Left">
+                          <DataGrid.Columns>
+                            <DataGridTextColumn Header="Адрес" Binding="{Binding Address}" IsReadOnly="True" Width="55" FontWeight="SemiBold" />
+                            <DataGridTemplateColumn Header="Переменная" Width="90">
+                              <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                  <TextBox Text="{Binding VariableText, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0" Background="Transparent"
+                                           VerticalContentAlignment="Center"
+                                           ToolTip="Локальная переменная программы, в которую идёт значение адреса, например #18. Пусто — адрес не передаётся" />
+                                </DataTemplate>
+                              </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Обязательный" Width="95">
+                              <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                  <CheckBox IsChecked="{Binding Required, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            ToolTip="Без этого адреса (в кадре или запомненного) — тревога, программа остановлена" />
+                                </DataTemplate>
+                              </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Запоминается до G80" Width="140">
+                              <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                  <CheckBox IsChecked="{Binding Modal, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            IsEnabled="{Binding DataContext.IsCallCycle, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            ToolTip="Значение запоминается для следующих точек цикла, до G80 (только для вызова как цикла)" />
+                                </DataTemplate>
+                              </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Что это" Binding="{Binding Description}" IsReadOnly="True" Width="220" Foreground="Gray" />
+                          </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,3,0,0"
+                                   Text="Заполнено по правилам Fanuc (R #18, Q #17, F #9 …); P и L не передаются. Поменяйте то, что нужно, например P — #16. Новый адрес добавляется в «Аргументах» выше." />
+                      </StackPanel>
+                      <DockPanel Margin="0,3">
+                        <RadioButton Content="Действие:" IsChecked="{Binding IsCallMethod}" Width="150" VerticalAlignment="Center" />
+                        <ComboBox IsEditable="True" IsEnabled="{Binding IsCallMethod}"
+                                  Text="{Binding Method, UpdateSourceTrigger=PropertyChanged}"
+                                  ItemsSource="{Binding DataContext.Methods, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  TextSearch.TextPath="Address">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock><Run Text="{Binding Address, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" — " /><Run Text="{Binding Description, Mode=OneWay}" /></TextBlock>
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </DockPanel>
+                      <TextBlock Margin="150,0,0,3" Foreground="Gray" TextWrapping="Wrap"
+                                 Text="{Binding DataContext.MethodsNote, RelativeSource={RelativeSource AncestorType=Window}}" />
+                      <DockPanel Margin="0,3">
+                        <RadioButton Content="Как команда:" IsChecked="{Binding IsAlias}" Width="150" VerticalAlignment="Center" />
+                        <ComboBox IsEditable="True" IsEnabled="{Binding IsAlias}"
+                                  Text="{Binding AliasOf, UpdateSourceTrigger=PropertyChanged}"
+                                  ItemsSource="{Binding DataContext.AliasTargets, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  TextSearch.TextPath="Code"
+                                  ToolTip="Команда интерпретатора, обработчиком которой выполнять эту (например G73 для G83.1)">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                              <TextBlock><Run Text="{Binding Code, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" — " /><Run Text="{Binding Description, Mode=OneWay}" /></TextBlock>
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </DockPanel>
+                      <TextBlock Margin="150,0,0,3" Foreground="Gray" TextWrapping="Wrap" Text="{Binding AliasNote}"
+                                 Visibility="{Binding IsAlias, Converter={StaticResource BoolToVisibility}}" />
+                      <DockPanel Margin="0,3">
+                        <RadioButton Content="Своя логика:" IsChecked="{Binding IsLogic}" Width="150" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Content="&#xE70D;" FontFamily="Segoe MDL2 Assets" Padding="5,0" Click="OnChooseLogicEditor"
+                                ToolTip="Выбрать программу для файлов логики" />
+                        <Button DockPanel.Dock="Right" Padding="10,0" Margin="4,0,0,0" Click="OnOpenLogic" IsEnabled="{Binding IsLogic}"
+                                ToolTip="Открыть файл логики (если его нет — создать с примером)">
+                          <TextBlock>
+                            <Run Text="Открыть в " /><Run Text="{Binding DataContext.LogicEditorName, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" />
+                          </TextBlock>
+                        </Button>
+                        <TextBox Text="{Binding LogicFile, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsLogic}" />
+                      </DockPanel>
+                      <TextBlock Margin="150,0,0,3" Foreground="Gray" TextWrapping="Wrap" Text="{Binding LogicStatus}"
+                                 Visibility="{Binding IsLogic, Converter={StaticResource BoolToVisibility}}" />
+                      <TextBlock Text="{Binding Problem}" Foreground="#D03030" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                  </GroupBox>
+
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+            </DockPanel>
+          </GroupBox>
+        </Grid>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>
